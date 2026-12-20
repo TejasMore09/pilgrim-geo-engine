@@ -1,0 +1,39 @@
+# Hand-labelled pairs for grouping: would one piece of content answer both questions?
+
+names: [rosemary oil, onion oil, redensyl, minoxidil, biotin, castor oil, dove, sebamed, wishcare, soulflower, mamaearth]
+
+pairs:
+  - { a: "Does rosemary oil help with hair fall?", b: "Is rosemary oil good for reducing hair fall?", same: true }
+  - { a: "Which shampoo is best for hair fall?", b: "What shampoo should I use to control hair fall?", same: true }
+  - { a: "Can I use redensyl serum every day?", b: "How often should redensyl serum be applied?", same: true }
+  - { a: "Does hair fall increase when you start minoxidil?", b: "Is shedding normal in the first weeks of minoxidil?", same: true }
+  - { a: "How can I stop hair fall after pregnancy?", b: "What helps with postpartum hair loss?", same: true }
+  - { a: "Does hard water cause hair fall?", b: "Can borewell water make my hair fall out?", same: true }
+  - { a: "Can hair grow back on a bald patch?", b: "Is it possible to regrow hair in bald areas?", same: true }
+  - { a: "Is it okay to oil hair if I have dandruff?", b: "Should I apply oil when my scalp has dandruff?", same: true }
+  - { a: "How long does hair serum take to show results?", b: "When will I see results from a hair growth serum?", same: true }
+  - { a: "Can men and women use the same hair serum?", b: "Is this hair serum suitable for both men and women?", same: true }
+
+  - { a: "Does rosemary oil help with hair fall?", b: "Does onion oil help with hair fall?", same: false }
+  - { a: "Does rosemary oil help with hair fall?", b: "How do I make rosemary water at home?", same: false }
+  - { a: "Which shampoo is best for hair fall?", b: "Which hair oil is best for hair fall?", same: false }
+  - { a: "Does minoxidil have side effects?", b: "Does redensyl have side effects?", same: false }
+  - { a: "How long does hair serum take to show results?", b: "How often should I apply hair serum?", same: false }
+  - { a: "Which shampoo is best for hair fall?", b: "Which shampoo is best for dandruff?", same: false }
+  - { a: "What foods help reduce hair fall?", b: "Which vitamins are lacking when hair falls out?", same: false }
+  - { a: "Will hair fall return if I stop minoxidil?", b: "How do I apply minoxidil correctly?", same: false }
+  - { a: "Does hard water cause hair fall?", b: "Does stress cause hair fall?", same: false }
+  - { a: "Is biotin good for hair growth?", b: "Is castor oil good for hair growth?", same: false }
+
+  # Added after the first live run.
+  - { a: "How to stop heavy hair fall?", b: "How can I stop severe hair loss?", same: true }
+  - { a: "How can I stop hair fall?", b: "How can teenagers stop hair fall?", same: true }
+  - { a: "How can I stop hair fall?", b: "How can I stop hair fall caused by hard water?", same: false }
+  - { a: "Does rosemary oil work for hair growth?", b: "How do I use rosemary oil for hair growth?", same: false }
+
+  # Added after reading inside the groups: different brands and situations had been merged.
+  - { a: "Does Dove shampoo cause hair fall?", b: "Does Sebamed shampoo cause hair fall?", same: false }
+  - { a: "Is Wishcare hair growth serum effective?", b: "Is Soulflower hair growth serum effective?", same: false }
+  - { a: "Does Mamaearth rosemary shampoo work?", b: "Is Mamaearth rosemary shampoo good for hair fall?", same: true }
+  - { a: "How can I stop hair fall?", b: "How can I get hair growth back after chemotherapy?", same: false }
+  - { a: "Which shampoo is best for hair fall?", b: "Which product is best for dandruff?", same: false }
