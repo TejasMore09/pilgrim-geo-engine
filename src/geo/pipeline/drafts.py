@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from psycopg.types.json import Jsonb
@@ -18,12 +18,14 @@ from pydantic import BaseModel, ValidationError
 from geo.brands import BrandDetector
 from geo.checks import (
     Problem,
+    check_breakage,
     check_claims,
     check_competitors,
     check_flat_denials,
     check_links,
     check_numbers,
     check_properties,
+    check_vague_shares,
 )
 from geo.config import HairFact, Product
 from geo.db import Db
@@ -225,22 +227,32 @@ def _draft(
     inputs_hash = _inputs_hash(brief, writer, products)
     with ctx.db.connection() as conn:
         row = conn.execute(
-            "SELECT id, status FROM drafts WHERE group_id = %s AND format = %s AND inputs_hash = %s",
+            "SELECT id, status, title, body_md FROM drafts WHERE group_id = %s AND format = %s AND inputs_hash = %s",
             (brief.group_id, brief.format, inputs_hash),
         ).fetchone()
-        if row:
-            conn.execute(
-                "UPDATE drafts SET chosen_run_id = %s WHERE id = %s AND status = 'ready'",
-                (ctx.run_id, row["id"]),
-            )
-            return "kept" if row["status"] == "ready" else "blocked"
+    if row and row["status"] == "blocked":
+        return "blocked"
+    start: tuple[Written, list[Problem]] | None = None
+    if row:
+        # The checks get stricter over time, so a saved draft has to pass today's. They cost no model calls.
+        saved = Written(title=row["title"], body_md=row["body_md"])
+        linked = replace(brief, products=[p for p in products if p.url in saved.body_md])
+        if problems := code_checks(writer, linked, saved):
+            start, brief = (saved, problems), linked
+        else:
+            with ctx.db.connection() as conn:
+                conn.execute("UPDATE drafts SET chosen_run_id = %s WHERE id = %s", (ctx.run_id, row["id"]))
+            return "kept"
 
-    written, history = _write(writer, brief)
+    written, history = _write(writer, brief, start)
     status = "blocked" if history[-1] else "ready"
     with ctx.db.connection() as conn:
         conn.execute(
             "INSERT INTO drafts (group_id, format, inputs_hash, title, body_md, status, checks, model, run_id, "
-            "chosen_run_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (group_id, format, inputs_hash) DO NOTHING",
+            "chosen_run_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (group_id, format, inputs_hash) DO UPDATE "
+            "SET title = excluded.title, body_md = excluded.body_md, status = excluded.status, "
+            "checks = excluded.checks, model = excluded.model, run_id = excluded.run_id, "
+            "chosen_run_id = excluded.chosen_run_id, created_at = now()",
             (
                 brief.group_id,
                 brief.format,
@@ -260,11 +272,20 @@ def _draft(
     return "blocked" if status == "blocked" else "new"
 
 
-def _write(writer: Writer, brief: Brief) -> tuple[Written, list[list[str]]]:
-    """The last version, and the problems found in each version (none in the last one if it passed)."""
+def _write(
+    writer: Writer, brief: Brief, start: tuple[Written, list[Problem]] | None = None
+) -> tuple[Written, list[list[str]]]:
+    """The last version, and the problems found in each version (none in the last one if it passed).
+
+    With `start`, it corrects that version instead of writing a new one.
+    """
     prompt = build_prompt(brief, writer.facts)
     request = prompt
     history: list[list[str]] = []
+    if start:
+        written, found = start
+        history.append([str(p) for p in found])
+        request = _fix_request(prompt, written, history[-1])
     while True:
         written = writer.gemini.generate_model(
             writer.draft_model, request, Written, system=SYSTEM_PROMPT, temperature=0.6
@@ -272,11 +293,15 @@ def _write(writer: Writer, brief: Brief) -> tuple[Written, list[list[str]]]:
         history.append([str(p) for p in review(writer, brief, written)])
         if not history[-1] or len(history) > MAX_REWRITES:
             return written, history
-        problems = "\n".join(f"- {p}" for p in history[-1])
-        request = (
-            f"{prompt}\n\nYour last version:\n{written.title}\n\n{written.body_md}\n\n"
-            f"Fix only these problems and keep the rest:\n{problems}"
-        )
+        request = _fix_request(prompt, written, history[-1])
+
+
+def _fix_request(prompt: str, written: Written, problems: list[str]) -> str:
+    listed = "\n".join(f"- {p}" for p in problems)
+    return (
+        f"{prompt}\n\nYour last version:\n{written.title}\n\n{written.body_md}\n\n"
+        f"Fix only these problems and keep the rest:\n{listed}"
+    )
 
 
 def build_prompt(brief: Brief, facts: list[HairFact]) -> str:
@@ -294,8 +319,7 @@ def build_prompt(brief: Brief, facts: list[HairFact]) -> str:
     )
 
 
-def review(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
-    """Code checks first. The second model only reads drafts that pass them."""
+def code_checks(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
     text = f"{written.title}\n\n{written.body_md}"
     names = [n for p in brief.products for n in (p.name, p.short_name)]
     product_facts = [f for p in brief.products for f in [p.name, *p.facts]]
@@ -305,7 +329,9 @@ def review(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
     problems = check_claims(text, [*names, brief.question])
     problems += check_numbers(text, product_facts + hair_facts)
     problems += check_properties(text, product_facts)
+    problems += check_breakage(text, product_facts)
     problems += check_flat_denials(text)
+    problems += check_vague_shares(text)
     problems += check_links(text, links)
     problems += check_competitors(text, writer.detector, writer.own_brand)
     low, high = WORDS[brief.format]
@@ -316,9 +342,14 @@ def review(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
         problems.append(Problem("no product link", "none", "Mention one fitting product with its link."))
     if brief.format == "comparison" and "|---" not in text.replace(" ", "").replace(":", ""):
         problems.append(Problem("no table", "none", "Add the comparison table."))
-    if problems:
-        return problems
+    return problems
 
+
+def review(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
+    """Code checks first. The second model only reads drafts that pass them."""
+    if problems := code_checks(writer, brief, written):
+        return problems
+    text = f"{written.title}\n\n{written.body_md}"
     prompt = f"{build_prompt(brief, writer.facts)}\n\nDRAFT TO CHECK\n{text}"
     verdict = writer.gemini.generate_model(writer.review_model, prompt, Review, system=REVIEW_PROMPT)
     if not verdict.answers_question:

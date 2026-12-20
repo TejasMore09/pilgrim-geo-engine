@@ -165,6 +165,22 @@ def test_rewrite_can_rescue_a_draft(db: Db, ctx: RunContext) -> None:
     assert draft(ctx, FakeGemini([GOOD + " It cures hair fall.", GOOD])).counts["drafts_new"] == 1
 
 
+def test_saved_draft_is_corrected_when_the_checks_get_stricter(db: Db, ctx: RunContext) -> None:
+    add_group(db, "Which shampoo suits hair fall?", [1, 2, 3, 4, 5])
+    opportunities(ctx)
+    draft(ctx, FakeGemini())
+    with db.connection() as conn:  # as if it was saved before this check existed
+        conn.execute("UPDATE drafts SET body_md = body_md || ' Rosemary does not cause shedding.'")
+    gemini = FakeGemini()
+    assert draft(ctx, gemini).counts["drafts_new"] == 1
+    assert draft(ctx, gemini).counts["drafts_kept"] == 1
+    with db.connection() as conn:
+        rows = conn.execute("SELECT status, body_md, checks FROM drafts").fetchall()
+    assert (len(rows), gemini.written, rows[0]["status"]) == (1, 1, "ready")
+    assert "does not cause" not in rows[0]["body_md"]
+    assert "does not cause" in rows[0]["checks"]["problems_by_version"][0][0]
+
+
 def test_quota_error_is_reported(db: Db, ctx: RunContext) -> None:
     add_group(db, "Which shampoo suits hair fall?", [1, 2, 3, 4, 5])
     opportunities(ctx)

@@ -4,12 +4,14 @@ import pytest
 
 from geo.brands import BrandDetector
 from geo.checks import (
+    check_breakage,
     check_claims,
     check_competitors,
     check_flat_denials,
     check_links,
     check_numbers,
     check_properties,
+    check_vague_shares,
 )
 from geo.config import load_brands
 
@@ -91,9 +93,28 @@ def test_product_properties_must_be_in_the_facts() -> None:
     [
         ("Rosemary oil does not grow hair.", True),
         ("Rosemary doesn't really work.", True),
+        ("Rosemary itself does not cause shedding.", True),
         ("Rosemary oil has not been shown to grow hair.", False),
         ("Rosemary oil is not proven to work for everyone.", False),
     ],
 )
 def test_evidence_is_not_overstated_the_other_way(text: str, flagged: bool) -> None:
     assert bool(check_flat_denials(text)) is flagged
+
+
+def test_a_share_without_a_source_is_flagged() -> None:
+    assert check_vague_shares("Much of what looks like hair fall is actually strand breakage.")
+    assert not check_vague_shares("Squeeze most of the water out before you comb.")
+
+
+def test_less_breakage_needs_a_product_fact() -> None:
+    claim = "An oil can soften strands and help reduce breakage."
+    assert check_breakage(claim, ["Aimed at hair fall caused by breakage"])
+    assert check_breakage("| Protein formulas | Conditions and helps reduce breakage |", [])
+    assert not check_breakage(claim, ["Easier to comb, which helps reduce breakage"])
+    assert not check_breakage("Combing from the ends helps reduce breakage.", [])
+    assert not check_breakage("This shampoo is aimed at hair fall caused by breakage.", [])
+
+
+def test_scalp_type_needs_a_product_fact() -> None:
+    assert check_properties("Suits delicate scalps.", ["Listed as suitable for all hair types"])

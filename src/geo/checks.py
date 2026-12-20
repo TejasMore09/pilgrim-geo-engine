@@ -50,15 +50,26 @@ _BREAKAGE = re.compile(r"\bbreakage\b", re.IGNORECASE)
 # Product properties a writer tends to add from general knowledge. They must be in the product facts.
 _PROPERTIES = re.compile(
     r"\b(water-based|oil-free|vegan|cruelty-free|organic|natural|non-comedogenic|hypoallergenic|ph[- ]balanced|"
-    r"(?:sulph|sulf)ate-free|paraben-free|silicone-free|fragrance-free|alcohol-free|chemical-free|ammonia-free)\b",
+    r"(?:sulph|sulf)ate-free|paraben-free|silicone-free|fragrance-free|alcohol-free|chemical-free|ammonia-free|"
+    r"(?:delicate|sensitive) scalps?)\b",
     re.IGNORECASE,
 )
 # "It doesn't work" goes beyond small, early studies just as much as "it works" does.
 _FLAT_DENIAL = re.compile(
     r"\b(rosemary|redensyl|biotin|anagain|caffeine)\b[^.?!\n]{0,40}\b(does not|doesn't|cannot|can't|won't|will not)\s+"
-    r"(actually |really )?(grow|work|help)\b",
+    r"(actually |really )?(grow|work|help|cause)\b",
     re.IGNORECASE,
 )
+# "Much of what looks like hair fall is breakage" is a statistic without a number.
+_VAGUE_SHARE = re.compile(
+    r"\b(much|most|half|the majority) of\b[^.?!\n]*\b(hair ?fall|hair loss|shedding|breakage)\b",
+    re.IGNORECASE,
+)
+_LESS_BREAKAGE = re.compile(
+    r"\b(reduc|prevent|stop|minimi[sz]|lower|limit)(e|es|ed|ing|s)?\b[^.?!\n|]{0,20}\bbreakage\b",
+    re.IGNORECASE,
+)
+_PRODUCT_WORD = re.compile(r"\b(shampoo|conditioner|oil|serum|formula|product)s?\b", re.IGNORECASE)
 
 _LINK = re.compile(r"https?://[^\s)>\]\"']+")
 _NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)*(?:\s?%)?")
@@ -136,4 +147,27 @@ def check_flat_denials(text: str) -> list[Problem]:
             "The studies are small and early. Say it isn't proven instead.",
         )
         for m in _FLAT_DENIAL.finditer(text)
+    ]
+
+
+def check_vague_shares(text: str) -> list[Problem]:
+    return [
+        Problem("statistic without a source", m.group(0), "No fact says how much. Remove it.")
+        for m in _VAGUE_SHARE.finditer(text)
+    ]
+
+
+def check_breakage(text: str, product_facts: list[str]) -> list[Problem]:
+    """A product may claim less breakage only if its facts do. Being made for hair that breaks isn't the same."""
+    if any(_LESS_BREAKAGE.search(fact) for fact in product_facts):
+        return []
+    return [
+        Problem(
+            "unsupported product fact",
+            m.group(0),
+            "The facts don't say a product does this. Say it's made for hair that breaks easily.",
+        )
+        for line in text.splitlines()
+        if _PRODUCT_WORD.search(line)
+        for m in _LESS_BREAKAGE.finditer(line)
     ]
