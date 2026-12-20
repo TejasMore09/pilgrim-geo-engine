@@ -1,0 +1,23 @@
+# YouTube searches, run every week. Each one is searched twice: by relevance and by recent upload date.
+# Cost: 2 search calls per query out of a separate free limit of 100 a day.
+
+queries:
+  - { text: "hair fall solution", language: en }
+  - { text: "hair fall control shampoo india", language: en }
+  - { text: "hair growth serum review india", language: en }
+  - { text: "redensyl serum review", language: en }
+  - { text: "rosemary oil for hair growth", language: en }
+  - { text: "rosemary water hair fall results", language: en }
+  - { text: "hair thinning women india", language: en }
+  - { text: "hair fall routine for men india", language: en }
+  - { text: "baal jhadna kaise roke", language: hi }
+  - { text: "hair fall kaise roke", language: hi }
+  - { text: "baal badhane ka tarika", language: hi }
+  - { text: "बाल झड़ना कैसे रोके", language: hi }
+
+limits:
+  videos_per_search: 10
+  # Newest comments first. Stops early on reaching comments already stored.
+  comment_pages_per_video: 2
+  max_new_comments_per_run: 2500
+  recent_upload_days: 60

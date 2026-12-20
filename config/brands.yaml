@@ -1,0 +1,48 @@
+# Tracked brands and how to recognise them in an AI answer.
+#
+#   aliases:     always count as a mention (whole words, any case)
+#   ambiguous:   the name is also an ordinary word. It counts only with this exact capitalisation AND
+#                brand context nearby (a product word or another tracked brand)
+#   not_before / not_after: words next to an ambiguous name that mean it is NOT the brand
+#   domains:     the brand's own sites, to spot when an AI answer cites them
+
+own_brand: Pilgrim
+
+brands:
+  - name: Pilgrim
+    aliases: ["discover pilgrim", "discoverpilgrim"]
+    ambiguous: ["Pilgrim", "PILGRIM"]
+    not_after: ["fathers", "father", "route", "season", "site", "trail"]
+    domains: ["discoverpilgrim.com"]
+
+  - name: Minimalist
+    aliases: ["be minimalist", "beminimalist"]
+    ambiguous: ["Minimalist", "MINIMALIST"]
+    not_after: ["routine", "approach", "lifestyle", "design", "style", "regimen", "packaging", "haircare", "skincare"]
+    domains: ["beminimalist.co"]
+
+  - name: Mamaearth
+    aliases: ["mamaearth", "mama earth"]
+    domains: ["mamaearth.in"]
+
+  - name: The Derma Co
+    aliases: ["the derma co", "derma co", "thedermaco", "dermaco"]
+    domains: ["thedermaco.com"]
+
+  - name: Plum
+    aliases: ["plum goodness", "plumgoodness"]
+    ambiguous: ["Plum", "PLUM"]
+    not_before: ["kakadu", "indian", "burdekin", "java", "black", "dried"]
+    not_after: ["oil", "seed", "extract", "fruit", "juice", "cake", "kernel", "colour", "color", "shade"]
+    domains: ["plumgoodness.com"]
+
+  - name: WOW Skin Science
+    aliases: ["wow skin science", "wow skinscience", "wow skin", "wow life science", "buywow"]
+    ambiguous: ["WOW", "Wow"]
+    not_after: ["factor", "moment", "effect"]
+    domains: ["buywow.in", "wowskinscienceindia.com"]
+
+# Words that show an ambiguous name is being used as a brand.
+product_words:
+  [shampoo, conditioner, serum, oil, mask, hair, scalp, redensyl, anagain, rosemary, onion, biotin,
+   keratin, sulfate-free, sulphate-free, brand, brands, range, ml, spray, tonic]

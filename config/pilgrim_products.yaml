@@ -1,0 +1,139 @@
+# Pilgrim product facts. Drafts may mention a product only using the facts listed here.
+#
+# DRAFT: taken from public pages on discoverpilgrim.com on 2026-12-20. Review before the first live run:
+# set `approved: true` on a product to let drafts use it. Products not approved are never mentioned.
+#
+# Prices are left out on purpose because they change.
+#
+# `page_claims_not_used` records wording on Pilgrim's own pages that drafts must not repeat. The
+# challenge bans medical claims, and figures such as "95%" need the test conditions to be fair.
+
+products:
+  - id: redensyl-serum
+    approved: false
+    name: "3% Redensyl, 4% Anagain & 5% Capilia Stem Cell Complex Advanced Hair Growth Serum"
+    short_name: "Pilgrim Redensyl & Anagain serum"
+    url: https://discoverpilgrim.com/products/3-redensyl-4-anagain-hair-growth-serum
+    type: serum
+    topics: [hair thinning, serum, redensyl, hair fall, minoxidil alternative]
+    facts:
+      - "Contains 3% Redensyl, 4% Anagain and 5% Capilia stem cell complex"
+      - "Also contains Korean black rice, Baicapil, saw palmetto, biotin, niacinamide, caffeine and rosemary extract"
+      - "Leave-in scalp serum, applied to a clean, dry scalp and left overnight"
+      - "Described by the brand as lightweight, non-greasy and fragrance-free"
+      - "Sold in 30 ml, 50 ml and 100 ml bottles and a 25 ml roll-on"
+    page_claims_not_used:
+      - "clinically proven to promote new hair growth in 28 days"
+      - "rebalances the hair growth cycle, reducing hair fall"
+      - "stimulates follicles"
+
+  - id: redensyl-shampoo
+    approved: false
+    name: "Redensyl & Anagain Hairfall Control Shampoo"
+    short_name: "Pilgrim Redensyl & Anagain shampoo"
+    url: https://discoverpilgrim.com/products/redensyl-anagain-hairfall-control-shampoo
+    type: shampoo
+    topics: [shampoo, hair fall, sulfate-free, redensyl]
+    facts:
+      - "Contains Redensyl, Anagain and Korean black rice"
+      - "Sulfate-free"
+      - "Listed as suitable for all hair types"
+      - "Sold in 200 ml and 400 ml bottles"
+    page_claims_not_used:
+      - "the ultimate solution for those battling hair loss"
+      - "promotes growth"
+      - "bid farewell to hair loss concerns"
+
+  - id: redensyl-conditioner
+    approved: false
+    name: "Redensyl & Anagain Hairfall Control Conditioner"
+    short_name: "Pilgrim Redensyl & Anagain conditioner"
+    url: https://discoverpilgrim.com/products/redensyl-anagain-hairfall-control-conditioner
+    type: conditioner
+    topics: [conditioner, frizz, breakage, redensyl]
+    facts:
+      - "Contains Redensyl, Anagain, Korean black rice and amino acids"
+      - "Made to untangle and smooth hair so it is easier to comb, which helps reduce breakage"
+      - "Listed as suitable for all hair types"
+      - "Sold in a 200 ml pack"
+    page_claims_not_used:
+      - "preventing hair loss"
+      - "promotes increased hair density"
+
+  - id: rosemary-shampoo
+    approved: false
+    name: "Spanish Rosemary & Multi-Protein Serum Anti-Hairfall Shampoo"
+    short_name: "Pilgrim Spanish Rosemary shampoo"
+    url: https://discoverpilgrim.com/products/spanish-rosemary-biotin-anti-hairfall-shampoo
+    type: shampoo
+    topics: [shampoo, hair fall, rosemary, biotin, breakage, dryness]
+    facts:
+      - "Contains Spanish rosemary, biotin, and rice, pea and wheat proteins"
+      - "Contains argan, almond and coconut oils"
+      - "Aimed at weak strands, dryness, frizz and hair fall caused by breakage"
+      - "Listed as suitable for all hair types"
+      - "Sold in 200 ml and 400 ml bottles"
+    page_claims_not_used:
+      - "strengthening follicles and boosting hair density"
+      - "improve scalp circulation"
+
+  - id: rosemary-conditioner
+    approved: false
+    name: "Spanish Rosemary & Biotin Anti-Hairfall Conditioner"
+    short_name: "Pilgrim Spanish Rosemary conditioner"
+    url: https://discoverpilgrim.com/products/spanish-rosemary-biotin-anti-hairfall-conditioner
+    type: conditioner
+    topics: [conditioner, breakage, rosemary, biotin, frizz]
+    facts:
+      - "Contains Spanish rosemary and biotin"
+      - "Aimed at hair fall caused by breakage"
+      - "Listed as suitable for all hair types"
+      - "Sold in a 180 ml pack"
+    page_claims_not_used:
+      - "strengthens hair by up to 95%"
+
+  - id: rosemary-oil
+    approved: false
+    name: "Spanish Rosemary Anti-Hairfall Oil with Biotin & Triple-Oil Nourishment"
+    short_name: "Pilgrim Spanish Rosemary hair oil"
+    url: https://discoverpilgrim.com/products/spanish-rosemary-biotin-hair-growth-oil
+    type: oil
+    topics: [hair oil, rosemary, biotin, breakage, dryness]
+    facts:
+      - "Contains Spanish rosemary and biotin with argan, almond and coconut oils"
+      - "Described by the brand as lightweight and non-sticky"
+      - "Aimed at weak strands, dryness and hair fall caused by breakage"
+      - "Sold in a 100 ml bottle"
+    page_claims_not_used:
+      - "stimulate scalp circulation"
+      - "reinforce hair follicles"
+
+  - id: rootactive-serum
+    approved: false
+    name: "RootActive Anti-Hairfall Serum With Spanish Rosemary"
+    short_name: "Pilgrim RootActive serum"
+    url: https://discoverpilgrim.com/products/rootactive-anti-hairfall-serum-with-spanish-rosemary
+    type: serum
+    topics: [serum, rosemary, biotin, hair fall]
+    facts:
+      - "Contains Spanish rosemary, biotin and RootActive, the brand's own ingredient complex"
+      - "Leave-in serum for daily use on a clean, dry scalp"
+      - "Sold in a 30 ml bottle"
+    page_claims_not_used:
+      - "DHT-blocking properties"
+      - "visible improvement in just 4 weeks"
+
+  - id: rice-water-shampoo
+    approved: false
+    name: "Korean Rice Water & Collagen Advanced Damage Repair Shampoo"
+    short_name: "Pilgrim Korean Rice Water shampoo"
+    url: https://discoverpilgrim.com/products/korean-rice-water-collagen-advanced-damage-repair-shampoo
+    type: shampoo
+    topics: [shampoo, damaged hair, frizz, breakage, dryness]
+    facts:
+      - "Contains Korean rice water, vegan collagen, amino acids, keratin and wheat protein"
+      - "Made for dry and damaged hair, including coloured or chemically processed hair"
+      - "Sold in 200 ml and 400 ml bottles"
+    page_claims_not_used:
+      - "clinically tested to reduce hair breakage by 92%"
+      - "up to 20X softer, stronger hair"
