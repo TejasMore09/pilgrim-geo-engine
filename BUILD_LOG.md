@@ -71,7 +71,8 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 - **Unsafe drafts:** rewritten up to twice with the problems listed. If one still fails it's marked blocked
   and not exported.
 - **A run that writes fewer than three drafts:** last week's drafts stay in place.
-- **A draft someone has already reviewed** isn't rewritten unless the facts or instructions change.
+- **A draft someone has already reviewed** isn't rewritten unless the facts or instructions change, or it fails a
+  check added since. Then it's sent back with only those problems to fix.
 - **A service that asks for payment:** the run stops using it and says so.
 - **Tests hitting real data:** database tests wipe their database, so they refuse any non-local host.
 
@@ -87,9 +88,10 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 - **First CI run failed.** A test passed on my machine but depended on the order of a Python set. The error
   message now always names the brand the same way.
 - Asked the AI to stop committing; I run every git command myself after reviewing git status.
-- **The Gemini key wasn't on the free tier.** The AI assumed it was and never checked. After 426 Gemini calls
-  on 20 December, Gemini returned "HTTP 402: Your prepayment credits are depleted", which is a prepaid
-  project's error. Work with that key stopped there. The fix is a key from a project without billing.
+- **The Gemini key wasn't on the free tier.** My first key came from a prepaid, billed project (my Talent Scout
+  project). About 426 calls cost roughly ₹14 before Gemini stopped with "HTTP 402: Your prepayment credits are
+  depleted". My mistake: I didn't check which key it was, and the AI assumed it was free without checking either.
+  The pipeline now runs only on a key from a free-tier project, and it stops if a service asks for payment.
 - **The first question groups were poor.** Most of the top 10 were versions of "How to stop heavy hair fall",
   and some made no sense alone ("Is this product good?"). Reading inside the groups showed worse: Dove, Sebamed
   and Wishcare questions shared one group. The AI judge kept agreeing that different brands were "the same
@@ -98,8 +100,13 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
   The answers were already saved, so the rerun only asked for the missing ones.
 - **Account id in error messages.** Groq's error text included the account's organisation id, which the public
   Runs page would have shown. Ids are now removed before anything is stored.
-- **A draft was too negative.** To avoid a claim, it said "Rosemary oil does not grow hair". The evidence is small
-  and early, so that goes as far beyond it as a promise would. Drafts must now say it isn't proven.
+- **The first drafts over-claimed.** The FAQ said rosemary oil "does not grow hair", but the evidence is small and
+  early, so a flat no goes as far beyond it as a promise would. The blog called a serum "water-based" without a
+  source. I had the checks extended to catch both, and the three drafts were rewritten.
+- **The rewritten drafts passed the checks and still over-claimed.** Reading them against the facts file found
+  "Rosemary itself does not cause shedding", "Much of what looks like hair fall is actually strand breakage", and
+  products that "reduce breakage" when the facts don't say so. The AI reviewer had passed all of them. Code now
+  checks for these too, also in drafts already saved, and the three drafts were corrected.
 - **Outdated quota assumption.** I planned for YouTube search costing 100 units a call. Google's docs now
   give search its own limit of 100 calls a day, separate from the 10,000 units for other calls.
 
@@ -109,11 +116,11 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
   creating derived metrics, and offer an amendment that has to be accepted by form. I haven't submitted it
   for this prototype. It should be settled before any real use. Already in place: no usernames stored and
   no raw comments committed, and comment text refreshed or removed within 30 days.
-- **The drafts in `output/content/` are one version behind.** They were written before the rules on evidence and
-  product properties were tightened. The FAQ still says rosemary oil "does not grow hair" and the blog calls a
-  serum "water-based". The next run with a working Gemini key rewrites them.
-- **The cited-sources sample has 16 of 20 answers.** Groq's daily tokens ran out. Most sites are cited once, so
-  it shows examples, not a ranking.
+- **The drafts still need a person to read them.** The checks look for known kinds of over-claim, so a new kind can
+  get through, as section 5 shows.
+- **The cited-sources sample has 19 of 20 answers.** For q19, a Hinglish shampoo question, the model answered without
+  searching and Groq rejected the call, four times in a row. Most sites are cited once, so the sample shows examples,
+  not a ranking.
 - **Share of voice answers vary.** For brands that came up, all three repeats agreed 41% of the time on Gemini and
   60% on gpt-oss-120b. Small week-to-week changes are noise. Only one date has been measured so far.
 - **These are API models, not the apps.** ChatGPT or the Gemini app may search the web and answer differently.
@@ -127,16 +134,20 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 
 ## 7. Running cost
 
-**Target: ₹0 a month, on free tiers.** Neon, Groq, YouTube and GitHub Actions are used on free plans. Gemini was
-not: see section 5. What those calls cost still has to be checked on the AI Studio billing page.
+**Target: ₹0 a month, on free tiers.** Neon, Groq, YouTube, GitHub Actions and now Gemini are used on free plans.
 
-Measured on 20 December 2026. This is a build day with several rebuilds, so a normal week should use much less:
+**Spent so far: roughly ₹14**, for about 426 Gemini calls on a prepaid key used by mistake (see section 5). The
+pipeline now runs only on a free-tier key.
+
+Measured on 20 December 2026 (UTC). This is a build day with several rebuilds, so a normal week should use much less:
 
 | Service | Calls | Tokens |
 |---|---|---|
-| gemini-3.5-flash-lite | 343 | 709,624 |
-| gemini-3.8-flash (drafts) | 12 | 69,676 |
-| gemini-embedding-001 | 71 | not recorded |
-| Groq gpt-oss-120b | 77 | 224,445 |
+| gemini-3.5-flash-lite, prepaid key | 343 | 709,624 |
+| gemini-3.8-flash (drafts), prepaid key | 12 | 69,676 |
+| gemini-embedding-001, prepaid key | 71 | not recorded |
+| gemini-3.5-flash-lite, free key | 6 | 11,677 |
+| gemini-3.8-flash (drafts), free key | 9 | 47,573 |
+| Groq gpt-oss-120b | 80 | 243,910 |
 | YouTube search | 24 | |
 | YouTube comments | 149 | |
