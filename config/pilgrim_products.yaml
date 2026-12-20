@@ -1,7 +1,7 @@
 # Pilgrim product facts. Drafts may mention a product only using the facts listed here.
 #
-# DRAFT: taken from public pages on discoverpilgrim.com on 2026-12-20. Review before the first live run:
-# set `approved: true` on a product to let drafts use it. Products not approved are never mentioned.
+# Taken from public pages on discoverpilgrim.com and reviewed on 2026-12-20. A new product needs
+# `approved: true` before drafts can use it. Products not approved are never mentioned.
 #
 # Prices are left out on purpose because they change.
 #
@@ -10,7 +10,7 @@
 
 products:
   - id: redensyl-serum
-    approved: false
+    approved: true
     name: "3% Redensyl, 4% Anagain & 5% Capilia Stem Cell Complex Advanced Hair Growth Serum"
     short_name: "Pilgrim Redensyl & Anagain serum"
     url: https://discoverpilgrim.com/products/3-redensyl-4-anagain-hair-growth-serum
@@ -28,7 +28,7 @@ products:
       - "stimulates follicles"
 
   - id: redensyl-shampoo
-    approved: false
+    approved: true
     name: "Redensyl & Anagain Hairfall Control Shampoo"
     short_name: "Pilgrim Redensyl & Anagain shampoo"
     url: https://discoverpilgrim.com/products/redensyl-anagain-hairfall-control-shampoo
@@ -45,7 +45,7 @@ products:
       - "bid farewell to hair loss concerns"
 
   - id: redensyl-conditioner
-    approved: false
+    approved: true
     name: "Redensyl & Anagain Hairfall Control Conditioner"
     short_name: "Pilgrim Redensyl & Anagain conditioner"
     url: https://discoverpilgrim.com/products/redensyl-anagain-hairfall-control-conditioner
@@ -61,7 +61,7 @@ products:
       - "promotes increased hair density"
 
   - id: rosemary-shampoo
-    approved: false
+    approved: true
     name: "Spanish Rosemary & Multi-Protein Serum Anti-Hairfall Shampoo"
     short_name: "Pilgrim Spanish Rosemary shampoo"
     url: https://discoverpilgrim.com/products/spanish-rosemary-biotin-anti-hairfall-shampoo
@@ -78,7 +78,7 @@ products:
       - "improve scalp circulation"
 
   - id: rosemary-conditioner
-    approved: false
+    approved: true
     name: "Spanish Rosemary & Biotin Anti-Hairfall Conditioner"
     short_name: "Pilgrim Spanish Rosemary conditioner"
     url: https://discoverpilgrim.com/products/spanish-rosemary-biotin-anti-hairfall-conditioner
@@ -93,7 +93,7 @@ products:
       - "strengthens hair by up to 95%"
 
   - id: rosemary-oil
-    approved: false
+    approved: true
     name: "Spanish Rosemary Anti-Hairfall Oil with Biotin & Triple-Oil Nourishment"
     short_name: "Pilgrim Spanish Rosemary hair oil"
     url: https://discoverpilgrim.com/products/spanish-rosemary-biotin-hair-growth-oil
@@ -109,7 +109,7 @@ products:
       - "reinforce hair follicles"
 
   - id: rootactive-serum
-    approved: false
+    approved: true
     name: "RootActive Anti-Hairfall Serum With Spanish Rosemary"
     short_name: "Pilgrim RootActive serum"
     url: https://discoverpilgrim.com/products/rootactive-anti-hairfall-serum-with-spanish-rosemary
@@ -124,7 +124,7 @@ products:
       - "visible improvement in just 4 weeks"
 
   - id: rice-water-shampoo
-    approved: false
+    approved: true
     name: "Korean Rice Water & Collagen Advanced Damage Repair Shampoo"
     short_name: "Pilgrim Korean Rice Water shampoo"
     url: https://discoverpilgrim.com/products/korean-rice-water-collagen-advanced-damage-repair-shampoo

@@ -107,6 +107,17 @@ class Products(Strict):
         return [p for p in self.products if p.approved]
 
 
+class HairFact(Strict):
+    id: str
+    text: str
+    source: str
+    url: str
+
+
+class HairFacts(Strict):
+    facts: list[HairFact] = Field(min_length=1)
+
+
 def _read(name: str, folder: Path) -> Any:
     return yaml.safe_load((folder / name).read_text(encoding="utf-8"))
 
@@ -122,7 +133,7 @@ def load_buyer_questions(folder: Path = CONFIG_DIR) -> BuyerQuestions:
             for q in questions.questions:
                 if re.search(rf"\b{re.escape(name)}\b", q.text, re.IGNORECASE):
                     raise ValueError(
-                        f"{q.id} names the tracked brand '{name}', which would bias share of voice"
+                        f"{q.id} names the tracked brand {brand.name}, which would bias share of voice"
                     )
     return questions
 
@@ -133,6 +144,10 @@ def load_queries(folder: Path = CONFIG_DIR) -> Queries:
 
 def load_products(folder: Path = CONFIG_DIR) -> Products:
     return Products.model_validate(_read("pilgrim_products.yaml", folder))
+
+
+def load_hair_facts(folder: Path = CONFIG_DIR) -> HairFacts:
+    return HairFacts.model_validate(_read("hair_facts.yaml", folder))
 
 
 @lru_cache

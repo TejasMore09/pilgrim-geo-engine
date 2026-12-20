@@ -1,7 +1,7 @@
 # The fixed question set for share of voice.
 #
-# DRAFT: edit before the first live run. After that, keep it fixed: changing a question changes what
-# is being measured, so the trend before and after the edit can't be compared.
+# FROZEN on 2026-12-20, before the first measurement. Changing a question changes what is being
+# measured, so the trend before and after the edit can't be compared.
 #
 # Rules (checked when the file is loaded):
 #   - ids are unique and permanent
@@ -19,7 +19,7 @@ questions:
 
   # Serums
   - { id: q07, text: "Which hair growth serum is best in India?" }
-  - { id: q08, text: "Which brands sell a good redensyl hair serum in India?" }
+  - { id: q08, text: "Which hair serum is good for hair fall if I have an oily scalp?" }
   - { id: q09, text: "Which hair serum should a beginner try for hair fall, and how do I use it?" }
   - { id: q10, text: "What can I use for thinning hair if I don't want to use minoxidil? Suggest products available in India." }
   - { id: q11, text: "Which non-sticky hair serum can I apply on my scalp every day for hair fall?" }

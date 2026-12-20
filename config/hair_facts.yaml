@@ -1,0 +1,42 @@
+# General hair-care facts drafts may use, each with the public page it comes from. Pages read on 2026-12-20.
+#
+# Facts are written in our own words. Drafts can't state general facts that aren't listed here as if they were
+# sourced, and can't use any number that isn't in this file or in pilgrim_products.yaml.
+
+facts:
+  - id: normal-shedding
+    text: "Losing about 50 to 100 hairs a day is normal."
+    source: "American Academy of Dermatology"
+    url: https://www.aad.org/public/diseases/hair-loss/insider/shedding
+  - id: shedding-triggers
+    text: "Extra shedding often shows up a few months after a trigger such as high stress, an illness with fever, surgery or fast weight loss, and is usually temporary."
+    source: "American Academy of Dermatology"
+    url: https://www.aad.org/public/diseases/hair-loss/insider/shedding
+  - id: see-a-doctor
+    text: "Hair loss has many possible causes, including family history, illness, stress and low iron, so a doctor should look at hair loss that worries you."
+    source: "NHS"
+    url: https://www.nhs.uk/symptoms/hair-loss/
+  - id: shampoo-scalp
+    text: "Shampoo belongs on the scalp, not along the full length of the hair. This washes away oil and product build-up without drying the lengths."
+    source: "American Academy of Dermatology"
+    url: https://www.aad.org/public/everyday-care/hair-scalp-care/hair/healthy-hair-tips
+  - id: wash-frequency
+    text: "How often to wash depends on the hair. An oily scalp may need shampoo every day. Dry, curly or thick hair needs it less often."
+    source: "American Academy of Dermatology"
+    url: https://www.aad.org/public/everyday-care/hair-scalp-care/hair/healthy-hair-tips
+  - id: conditioner
+    text: "Conditioner moisturises and detangles. Use it on the ends if hair is fine or straight, and on the full length if hair is dry or curly."
+    source: "American Academy of Dermatology"
+    url: https://www.aad.org/public/everyday-care/hair-scalp-care/hair/healthy-hair-tips
+  - id: gentle-handling
+    text: "Wet hair is delicate. Use a wide-tooth comb, start from the ends, and don't rub hair roughly with a towel."
+    source: "American Academy of Dermatology"
+    url: https://www.aad.org/public/everyday-care/hair-scalp-care/hair/healthy-hair-tips
+  - id: heat
+    text: "Too much heat damages every hair type. Limit blow-drying and hot tools, and keep them on low or medium."
+    source: "American Academy of Dermatology"
+    url: https://www.aad.org/public/everyday-care/hair-scalp-care/hair/healthy-hair-tips
+  - id: rosemary-evidence
+    text: "Research on rosemary oil for hair is still early and based on small studies. It has not been shown to work for everyone and has not been ruled out, so no one should promise a result from it."
+    source: "a 2015 trial with 100 people"
+    url: https://pubmed.ncbi.nlm.nih.gov/25842469/
