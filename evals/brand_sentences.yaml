@@ -1,0 +1,26 @@
+# Hand-labelled sentences for brand detection. `brands` lists every tracked brand that is really mentioned.
+
+cases:
+  # Real mentions
+  - { text: "Mamaearth Onion Shampoo is a popular pick.", brands: [Mamaearth] }
+  - { text: "Try **Mama Earth** rosemary shampoo if your scalp is dry.", brands: [Mamaearth] }
+  - { text: "The Derma Co 3% Redensyl serum is another option.", brands: [The Derma Co] }
+  - { text: "I'd look at Derma Co or Minimalist for actives.", brands: [The Derma Co, Minimalist] }
+  - { text: "**Minimalist Hair Growth Actives 18%** – a lightweight serum.", brands: [Minimalist] }
+  - { text: "Pilgrim's Redensyl & Anagain shampoo is sulfate-free.", brands: [Pilgrim] }
+  - { text: "1. Pilgrim Spanish Rosemary Hair Oil (₹298)", brands: [Pilgrim] }
+  - { text: "Plum Ginseng Growth-Boosting Shampoo suits fine hair.", brands: [Plum] }
+  - { text: "WOW Skin Science Onion Oil is easy to find on Amazon.", brands: [WOW Skin Science] }
+  - { text: "WOW Apple Cider Vinegar Shampoo removes build-up.", brands: [WOW Skin Science] }
+  - { text: "Popular brands include Pilgrim, Plum and Mamaearth.", brands: [Pilgrim, Plum, Mamaearth] }
+
+  # False positives to avoid
+  - { text: "Wow! That shampoo really worked for my hair.", brands: [] }
+  - { text: "Plum oil and kakadu plum extract add shine to hair.", brands: [] }
+  - { text: "A serum with Kakadu Plum and vitamin C for the scalp.", brands: [] }
+  - { text: "Keep a minimalist routine: one shampoo and one serum.", brands: [] }
+  - { text: "Minimalist routine: shampoo twice a week and oil once.", brands: [] }
+  - { text: "The pilgrim bathed at dawn before washing their hair.", brands: [] }
+  - { text: "Use a derma roller only with a doctor's advice.", brands: [] }
+  - { text: "A plum-coloured bottle of shampoo.", brands: [] }
+  - { text: "Dove, Himalaya and Indulekha are widely available hair brands.", brands: [] }
