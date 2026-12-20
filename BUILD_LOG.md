@@ -50,6 +50,7 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 | 2026-12-20 | Opportunity score = 40% demand, 30% product fit, 30% AI gap | Demand only | AI gap is how often AI answers name a competitor and not Pilgrim, which is where content could help most. The weights are my judgement, not a measured result. |
 | 2026-12-20 | Drafts only for top-30 questions with 5 or more mentions, each about a different kind of product | Highest score only | The first three drafts included two about shampoo, and one for a question three people asked. |
 | 2026-12-20 | Drafts can use only approved product facts and nine sourced hair facts (`config/hair_facts.yaml`) | Let the model use what it knows | Every number, link and product property in a draft is checked against those files by code. |
+| 2026-12-21 | The API runs on Render, the dashboard on Vercel, the weekly job on GitHub Actions | One server doing everything; cron on Render | All free. Render's free plan has no cron jobs and sleeps, so the schedule lives in GitHub Actions, which also commits `output/`. The dashboard reads the API on every visit, so new results show without a redeploy. |
 
 ## 4. Cases handled
 
@@ -123,6 +124,8 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
   not a ranking.
 - **Share of voice answers vary.** For brands that came up, all three repeats agreed 41% of the time on Gemini and
   60% on gpt-oss-120b. Small week-to-week changes are noise. Only one date has been measured so far.
+- **The API sleeps on Render's free plan.** After 15 minutes without visits, the first request takes up to a minute,
+  and the dashboard may show an error until it wakes. A paid plan or a keep-alive ping would fix it.
 - **These are API models, not the apps.** ChatGPT or the Gemini app may search the web and answer differently.
 - **Some groups are still loose.** "How can I stop hair fall?" also holds a few comments about jaundice or a
   medicine, because the situation list doesn't cover them.

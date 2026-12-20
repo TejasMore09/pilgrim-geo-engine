@@ -10,7 +10,14 @@ A weekly system that tells a brand team three things about hair fall and hair gr
 Built for the Pilgrim AI Intern Challenge, Track 05. This is an unofficial prototype. Design decisions,
 limits and costs are in [BUILD_LOG.md](BUILD_LOG.md).
 
-> **Status:** the pipeline, the weekly schedule and the API work. The dashboard is being built.
+## Live
+
+- **Dashboard:** https://pilgrim-geo-engine.vercel.app
+- **API:** https://pilgrim-geo-api-736q.onrender.com, with interactive docs at
+  [`/docs`](https://pilgrim-geo-api-736q.onrender.com/docs)
+
+Both are on free plans. The API sleeps after 15 minutes without visits, so the first page can take up to a
+minute. If it shows an error, reload.
 
 ## Results
 
