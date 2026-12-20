@@ -1,0 +1,59 @@
+[project]
+name = "pilgrim-geo-engine"
+version = "0.1.0"
+description = "Weekly GEO/AEO visibility engine: what shoppers ask about hair fall, what to write, and how often AI answers mention Pilgrim."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168.2",
+    "httpx>=0.29.0",
+    "numpy>=2.3.0",
+    "psycopg[binary,pool]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.5",
+    "tenacity>=9.1.4",
+    "typer>=0.29.4",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+geo = "geo.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geo"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+extend-exclude = ["web"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Long string literals are fine; ruff format owns line length. Typographic characters are deliberate.
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument", "fastapi.Depends", "fastapi.Query"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_return_any = false
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
