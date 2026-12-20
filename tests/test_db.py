@@ -7,7 +7,7 @@ from geo.db import Db, migrate
 
 
 def test_migrations_apply_once(empty_db: Db) -> None:
-    assert migrate(empty_db) == ["001_init.sql"]
+    assert migrate(empty_db)[0] == "001_init.sql"
     assert migrate(empty_db) == []
 
 

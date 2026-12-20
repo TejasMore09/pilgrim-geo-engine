@@ -1,0 +1,139 @@
+"""Rules a draft must pass before anyone sees it as ready. Plain code, so the result is repeatable.
+
+Cosmetics may talk about cleaning, conditioning, breakage and how hair feels. They may not promise to
+cure, treat, regrow or stop hair loss. The rules are stricter than a person would be: a blocked draft
+costs a rewrite, a missed claim could end up on the website.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from geo.brands import BrandDetector
+
+
+@dataclass(frozen=True)
+class Problem:
+    rule: str
+    text: str
+    advice: str
+
+    def __str__(self) -> str:
+        return f"{self.rule}: '{self.text}'. {self.advice}"
+
+
+# Never allowed, not even in a denial or a heading.
+_NEVER: list[tuple[str, str, str]] = [
+    ("medical claim", r"\b(cur(e|es|ed|ing)|heal(s|ed|ing)?|therap(y|ies|eutic))\b", "Cosmetics can't claim this. Remove it."),
+    ("regrowth claim", r"\bre-?grow(s|th|ing|n)?\b|\bnew hair\b|\bgrow(s|ing)? (hair )?back\b", "Remove the regrowth idea completely."),
+    ("treats a condition", r"(?<!colour-)(?<!color-)(?<!chemically )(?<!heat-)\btreat(s|ed|ing)?\b", "Say 'cares for' or 'is made for'."),
+    ("names a condition", r"\b(alopecia|baldness|telogen effluvium|dermatitis|psoriasis|fungal infection)\b", "Remove the condition."),
+    ("names a medicine", r"\b(minoxidil|finasteride|dutasteride|ketoconazole)\b", "Don't discuss medicines. Suggest a doctor."),
+    ("guaranteed result", r"\b(guarantee[sd]?|permanent(ly)?|forever|miracle|instant results?|100\s?%)", "Remove the promise."),
+    ("unproven endorsement", r"\b(clinically|scientifically)[- ](proven|tested)\b|\b(dermatologist|doctor)s?[- ](recommended|approved|tested)\b", "Remove it."),
+    ("body function claim", r"\b(DHT|follicles?|blood (flow|circulation)|scalp circulation|growth (cycle|phase))\b", "Talk about the product and how to use it instead."),
+    ("superlative", r"\bthe best\b|\bno\.? ?1\b|#1\b|\bnumber one\b|\bmost effective\b", "Describe who it suits instead."),
+    ("promised timeline", r"\b(results?|difference|improvement|change)\b[^.?!\n]{0,40}\b(in|within|after)\s+(\d+|a few|two|three|four|six)\s+(days?|weeks?|months?)\b", "Don't promise when results appear."),
+]  # fmt: skip
+
+# Not allowed as a statement. Fine in a question, and in a sentence that says it can't be promised.
+_OUTCOME = [
+    r"\b(stop|prevent|reverse|end|eliminate|reduce|control|fight|combat|curb|minimi[sz]e|tackle|lower|decrease)(s|es|ed|ing|ting|ping)?\b"
+    r"[^.?!\n]{0,30}\b(hair ?fall|hair loss|shedding|thinning)\b",
+    r"\b(promote|boost|stimulate|increase|accelerate|improve|encourage|support|trigger|speed up|activate)(s|d|ed|ing)?\b"
+    r"[^.?!\n]{0,30}\b(growth|density|thicker hair|thickness)\b",
+]
+_DENIAL = re.compile(r"\b(no|not|never|cannot|can't|won't|don't|doesn't|isn't|without)\b", re.IGNORECASE)
+_BREAKAGE = re.compile(r"\bbreakage\b", re.IGNORECASE)
+
+# Product properties a writer tends to add from general knowledge. They must be in the product facts.
+_PROPERTIES = re.compile(
+    r"\b(water-based|oil-free|vegan|cruelty-free|organic|natural|non-comedogenic|hypoallergenic|ph[- ]balanced|"
+    r"(?:sulph|sulf)ate-free|paraben-free|silicone-free|fragrance-free|alcohol-free|chemical-free|ammonia-free)\b",
+    re.IGNORECASE,
+)
+# "It doesn't work" goes beyond small, early studies just as much as "it works" does.
+_FLAT_DENIAL = re.compile(
+    r"\b(rosemary|redensyl|biotin|anagain|caffeine)\b[^.?!\n]{0,40}\b(does not|doesn't|cannot|can't|won't|will not)\s+"
+    r"(actually |really )?(grow|work|help)\b",
+    re.IGNORECASE,
+)
+
+_LINK = re.compile(r"https?://[^\s)>\]\"']+")
+_NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)*(?:\s?%)?")
+
+
+def _without(text: str, phrases: list[str]) -> str:
+    for phrase in sorted(phrases, key=len, reverse=True):
+        text = re.sub(re.escape(phrase), "[name]", text, flags=re.IGNORECASE)
+    return text
+
+
+def check_claims(text: str, allowed_phrases: list[str]) -> list[Problem]:
+    """`allowed_phrases` are exact wordings that are never claims: product names and real user questions."""
+    clean = _LINK.sub("", _without(text.replace("\u2019", "'"), allowed_phrases))
+    found = [
+        Problem(rule, match.group(0), advice)
+        for rule, pattern, advice in _NEVER
+        for match in re.finditer(pattern, clean, re.IGNORECASE)
+    ]
+    for sentence in re.findall(r"[^.?!\n|]+[.?!]?", clean):
+        if sentence.strip().endswith("?") or _DENIAL.search(sentence) or _BREAKAGE.search(sentence):
+            continue
+        for pattern in _OUTCOME:
+            if match := re.search(pattern, sentence, re.IGNORECASE):
+                advice = "Only breakage, cleaning, conditioning and feel may be claimed."
+                found.append(Problem("hair fall or growth claim", match.group(0), advice))
+    return found
+
+
+def check_numbers(text: str, facts: list[str]) -> list[Problem]:
+    """Every number must come from the approved facts. Plain counts up to 10 are fine ("3 steps")."""
+    known = {_number(n) for fact in facts for n in _NUMBER.findall(fact)}
+    clean = re.sub(r"(?m)^\s*\d+[.)]\s", "", _LINK.sub("", text))
+    return [
+        Problem("number without a source", raw.strip(), "Use only numbers from the facts, or remove it.")
+        for raw in _NUMBER.findall(clean)
+        if _number(raw) not in known
+        and not ("%" not in raw and _number(raw).isdigit() and int(_number(raw)) <= 10)
+    ]
+
+
+def _number(raw: str) -> str:
+    return raw.replace(" ", "").replace(",", "")
+
+
+def check_links(text: str, allowed: set[str]) -> list[Problem]:
+    links = {link.rstrip(".,;") for link in _LINK.findall(text)}
+    return [Problem("unknown link", u, "Use only the links given.") for u in sorted(links - allowed)]
+
+
+def check_competitors(text: str, detector: BrandDetector, own_brand: str) -> list[Problem]:
+    """Drafts never mention competitors: any comparison with them would need its own proof."""
+    return [
+        Problem("names a competitor", m.matched, "Remove it. Compare product types instead.")
+        for m in detector.find(text)
+        if m.brand != own_brand
+    ]
+
+
+def check_properties(text: str, product_facts: list[str]) -> list[Problem]:
+    known = " ".join(product_facts).lower().replace("sulph", "sulf")
+    found = {m.group(0).lower() for m in _PROPERTIES.finditer(text)}
+    return [
+        Problem("unsupported product fact", word, "It isn't in the product facts. Remove it.")
+        for word in sorted(found)
+        if word.replace("sulph", "sulf") not in known
+    ]
+
+
+def check_flat_denials(text: str) -> list[Problem]:
+    return [
+        Problem(
+            "goes beyond the evidence",
+            m.group(0),
+            "The studies are small and early. Say it isn't proven instead.",
+        )
+        for m in _FLAT_DENIAL.finditer(text)
+    ]
