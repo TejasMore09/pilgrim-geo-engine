@@ -17,7 +17,7 @@ queries:
 
 limits:
   videos_per_search: 10
-  # Newest comments first. Stops early on reaching comments already stored.
-  comment_pages_per_video: 2
-  max_new_comments_per_run: 2500
+  # 100 newest comments per page. One page keeps a few busy videos from crowding out the rest.
+  comment_pages_per_video: 1
+  max_new_comments_per_run: 4000
   recent_upload_days: 60
