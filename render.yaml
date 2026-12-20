@@ -1,0 +1,27 @@
+# Render Blueprint for the API (Dashboard → New → Blueprint). See DEPLOY.md.
+# Python version comes from .python-version. Render adds uv because uv.lock is present.
+services:
+  - type: web
+    name: pilgrim-geo-api
+    runtime: python
+    region: singapore
+    plan: free
+    autoDeployTrigger: checksPass # deploy a commit on main only after CI passes
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: uv run --frozen --no-dev uvicorn geo.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars: # Render asks for these when the Blueprint is created
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: ADMIN_TOKEN # protects the routes that start work
+        sync: false
+      - key: GH_DISPATCH_TOKEN # fine-grained, this repo only, Actions: write
+        sync: false
+      - key: WEB_ORIGIN # the dashboard's address on Vercel
+        sync: false

@@ -1,0 +1,75 @@
+# The weekly run: collect, extract, group, measure share of voice, draft, then commit output/.
+#
+# Monday 03:47 UTC = 09:17 in India. The odd minute avoids GitHub's busy top of the hour, when
+# scheduled runs are often late. Safe to run by hand at any time: finished work is skipped.
+name: Weekly run
+
+on:
+  schedule:
+    - cron: "47 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "One step to run (collect, extract, group, share_of_voice, opportunities, drafts, export). Empty runs all."
+        type: string
+        default: ""
+      trigger:
+        description: "Who started it"
+        type: choice
+        options: [manual, api]
+        default: manual
+
+permissions:
+  contents: read
+
+# Two runs never overlap. The database also refuses a second active run.
+concurrency:
+  group: weekly-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write # to commit output/
+    env:
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv (Python version from .python-version)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked --no-dev
+
+      - name: Run the pipeline
+        env:
+          ONLY: ${{ inputs.only }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || inputs.trigger }}
+          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          args=(--trigger "$TRIGGER" --workflow-url "$WORKFLOW_URL")
+          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); fi
+          uv run --no-dev geo run "${args[@]}"
+
+      - name: Commit output/
+        run: |
+          git add output
+          if git diff --cached --quiet; then
+            echo "Nothing changed in output/."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Weekly output for $(TZ=Asia/Kolkata date +%F)"
+          git pull --rebase
+          git push
