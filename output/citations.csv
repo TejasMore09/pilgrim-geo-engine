@@ -1,0 +1,15 @@
+run_date,model,domain,answers_citing,total_answers
+2026-12-20,gpt-oss-120b + web search (grounded sample),amazon.in,2,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),apollopharmacy.in,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),brillare.co.in,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),esquireindia.co.in,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),fashonation.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),healthshots.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),idiva.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),jovees.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),letsaddbeauty.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),mamaearth.in,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),outlookindia.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),purplle.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),scalpecare.com,1,16
+2026-12-20,gpt-oss-120b + web search (grounded sample),traya.health,1,16
