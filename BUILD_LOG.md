@@ -167,6 +167,11 @@ videos these searches find.
   not a ranking.
 - **Share of voice answers vary.** For brands that came up, all three repeats agreed 41% of the time on Gemini and
   60% on gpt-oss-120b. Small week-to-week changes are noise. Only one date has been measured so far.
+- **The first scheduled run didn't fire.** The cron (`47 3 * * 1`, 09:17 IST on Mondays) should have started the
+  weekly run on 21 December 2026, but GitHub Actions showed no "Weekly run" at all. GitHub doesn't guarantee schedule
+  timing: scheduled runs can be late or dropped when it is busy. I started the run by hand (workflow_dispatch) the
+  same day at about 13:55 IST. The cron stays in place for next Monday. If it misses again, the fix is a second
+  cron a few hours later, which costs nothing because finished work is skipped.
 - **The API sleeps on Render's free plan.** After 15 minutes without visits, the first request takes up to a minute,
   and the dashboard may show an error until it wakes. A paid plan or a keep-alive ping would fix it.
 - **These are API models, not the apps.** ChatGPT or the Gemini app may search the web and answer differently.
