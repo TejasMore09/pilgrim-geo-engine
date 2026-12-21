@@ -3,7 +3,7 @@ title: How to Manage Everyday Hair Shedding and Breakage
 format: blog
 question: How can I stop hair fall?
 group_id: G-0621
-mentions: 105
+mentions: 148
 latest_mention: '2026-12-20'
 products:
 - redensyl-serum
@@ -61,8 +61,8 @@ Simple shifts in how you handle hair can protect strands from excess tension. Pr
 
 ## Where people asked this
 
-For the brand team, not for publishing. 105 comments asked this. The latest:
+For the brand team, not for publishing. 148 comments asked this. The latest:
 
 - [Comment 1](https://www.youtube.com/watch?v=yBM_tx8EECQ&lc=UgwIz6Oc4DkbtxWjmjV4AaABAg)
-- [Comment 2](https://www.youtube.com/watch?v=fvgdROgSQj4&lc=UgxAIf4eVtL8OWd9DYx4AaABAg)
-- [Comment 3](https://www.youtube.com/watch?v=keKEzQfjDuo&lc=UgybVHXDGtjKSeBwYjl4AaABAg)
+- [Comment 2](https://www.youtube.com/watch?v=9a44VLq_JHo&lc=Ugzju-gWJkRRd9ugrrd4AaABAg)
+- [Comment 3](https://www.youtube.com/watch?v=lBxZfHf0FWE&lc=Ugziil3pFUFBisfVir14AaABAg)

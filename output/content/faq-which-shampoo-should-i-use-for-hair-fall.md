@@ -3,7 +3,7 @@ title: Which shampoo should I use for hair fall?
 format: faq
 question: Which shampoo should I use for hair fall?
 group_id: G-0012
-mentions: 9
+mentions: 17
 latest_mention: '2026-10-28'
 products:
 - redensyl-shampoo
@@ -82,7 +82,7 @@ Shampoos are designed to clean the scalp and hair, and they do not have the powe
 
 ## Where people asked this
 
-For the brand team, not for publishing. 9 comments asked this. The latest:
+For the brand team, not for publishing. 17 comments asked this. The latest:
 
 - [Comment 1](https://www.youtube.com/watch?v=9EjaXr9i9xU&lc=UgzdyRLVxn-Rsm97kcZ4AaABAg)
 - [Comment 2](https://www.youtube.com/watch?v=PMwI9H4kWoU&lc=Ugw1aeHDZ4ZR22nQhQR4AaABAg)

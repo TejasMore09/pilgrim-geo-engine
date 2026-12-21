@@ -67,3 +67,29 @@ run_date,model,brand,answers_naming,total_answers,questions_naming
 2026-12-20,gpt-oss-120b + web search (grounded sample),Sebamed,1,19,1
 2026-12-20,gpt-oss-120b + web search (grounded sample),Soulflower,1,19,1
 2026-12-20,gpt-oss-120b + web search (grounded sample),Tresemme,1,19,1
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Bare Anatomy,16,56,9
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Nykaa,15,56,10
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Dove,11,56,6
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Indulekha,11,56,6
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Kama Ayurveda,9,56,5
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Sebamed,9,56,5
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Soulflower,9,56,3
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Khadi,6,56,4
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Bontress,4,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Juicy Chemistry,4,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Matrix,4,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Parachute,4,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Streax,4,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Wishcare,4,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Kesh King,3,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Anveya,2,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Biotique,2,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Clinic Plus,2,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),L'Oreal,2,56,1
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Neutrogena,2,56,1
+2026-12-21,gemini-3.5-flash-lite (ungrounded),St.Botanica,2,56,2
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Arata,1,56,1
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Forest Essentials,1,56,1
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Himalaya,1,56,1
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Pantene,1,56,1
+2026-12-21,gemini-3.5-flash-lite (ungrounded),Traya,1,56,1
