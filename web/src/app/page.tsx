@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Empty, PageTitle, Panel } from "@/components/page";
-import { ShareBars } from "@/components/share-bars";
+import { RANGE_NOTE, ShareBars } from "@/components/share-bars";
 import { Badge } from "@/components/ui/badge";
 import {
   day,
@@ -52,6 +52,7 @@ export default async function ThisWeek() {
                   <ShareBars rows={rows.filter((r) => r.model === model)} />
                 </div>
               ))}
+              <p className="text-xs text-muted-foreground">{RANGE_NOTE}</p>
               <Link href="/share-of-voice" className="text-sm text-[#1b64be] hover:underline">
                 How this is measured, and the trend
               </Link>

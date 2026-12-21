@@ -9,7 +9,7 @@ from typing import Any, cast
 import pytest
 from pydantic import BaseModel
 
-from geo.brands import every_brand
+from geo.brands import every_brand, untracked_brands
 from geo.config import load_brands, load_buyer_questions, load_hair_facts, load_products
 from geo.db import Db
 from geo.llm import Gemini, QuotaExhaustedError
@@ -234,9 +234,9 @@ def test_export_is_the_same_on_rerun(db: Db, ctx: RunContext, tmp_path: Path) ->
     add_group(db, "How do I apply minoxidil?", [1, 2, 3, 4, 5])
     opportunities(ctx)
     draft(ctx, FakeGemini())
-    export(ctx, tmp_path, PRODUCTS)
+    export(ctx, tmp_path, PRODUCTS, untracked_brands(load_brands()))
     first = {p.name: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
-    export(ctx, tmp_path, PRODUCTS)
+    export(ctx, tmp_path, PRODUCTS, untracked_brands(load_brands()))
     assert {p.name: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == first
     assert len(list((tmp_path / "content").glob("*.md"))) == 3
     with db.connection() as conn:  # a draft no run has chosen stays out of the export and the dashboard

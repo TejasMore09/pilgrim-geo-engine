@@ -1,0 +1,69 @@
+run_date,model,brand,answers_naming,total_answers,questions_naming
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Nykaa,18,60,9
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Bare Anatomy,13,60,8
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Kama Ayurveda,11,60,6
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Soulflower,10,60,4
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Indulekha,9,60,4
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Dove,8,60,6
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Forest Essentials,7,60,5
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Khadi,7,60,5
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Parachute,5,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),St.Botanica,5,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Juicy Chemistry,4,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Sebamed,4,60,3
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Streax,4,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Anveya,3,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Bontress,3,60,3
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Kesh King,3,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Livon,3,60,3
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Matrix,3,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Wishcare,3,60,3
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Neutrogena,2,60,1
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Pantene,2,60,1
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Traya,2,60,2
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Beardo,1,60,1
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Biotique,1,60,1
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Clinic Plus,1,60,1
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Head & Shoulders,1,60,1
+2026-12-20,gemini-3.5-flash-lite (ungrounded),L'Oreal,1,60,1
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Vedix,1,60,1
+2026-12-20,gpt-oss-120b (ungrounded),L'Oreal,46,60,16
+2026-12-20,gpt-oss-120b (ungrounded),Biotique,36,60,16
+2026-12-20,gpt-oss-120b (ungrounded),Himalaya,18,60,7
+2026-12-20,gpt-oss-120b (ungrounded),Nykaa,17,60,10
+2026-12-20,gpt-oss-120b (ungrounded),Kama Ayurveda,12,60,9
+2026-12-20,gpt-oss-120b (ungrounded),Indulekha,9,60,3
+2026-12-20,gpt-oss-120b (ungrounded),Pantene,9,60,3
+2026-12-20,gpt-oss-120b (ungrounded),Parachute,9,60,4
+2026-12-20,gpt-oss-120b (ungrounded),Khadi,8,60,4
+2026-12-20,gpt-oss-120b (ungrounded),Kerastase,6,60,4
+2026-12-20,gpt-oss-120b (ungrounded),Kesh King,6,60,3
+2026-12-20,gpt-oss-120b (ungrounded),Dabur,5,60,2
+2026-12-20,gpt-oss-120b (ungrounded),Forest Essentials,5,60,2
+2026-12-20,gpt-oss-120b (ungrounded),Head & Shoulders,5,60,2
+2026-12-20,gpt-oss-120b (ungrounded),Tresemme,4,60,2
+2026-12-20,gpt-oss-120b (ungrounded),Dove,3,60,1
+2026-12-20,gpt-oss-120b (ungrounded),Patanjali,3,60,2
+2026-12-20,gpt-oss-120b (ungrounded),Sebamed,3,60,1
+2026-12-20,gpt-oss-120b (ungrounded),St.Botanica,3,60,2
+2026-12-20,gpt-oss-120b (ungrounded),Sunsilk,3,60,1
+2026-12-20,gpt-oss-120b (ungrounded),Streax,2,60,2
+2026-12-20,gpt-oss-120b (ungrounded),Bajaj Almond Drops,1,60,1
+2026-12-20,gpt-oss-120b (ungrounded),Soulflower,1,60,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Nykaa,5,19,5
+2026-12-20,gpt-oss-120b + web search (grounded sample),Himalaya,3,19,3
+2026-12-20,gpt-oss-120b + web search (grounded sample),L'Oreal,3,19,3
+2026-12-20,gpt-oss-120b + web search (grounded sample),Biotique,2,19,2
+2026-12-20,gpt-oss-120b + web search (grounded sample),Bontress,2,19,2
+2026-12-20,gpt-oss-120b + web search (grounded sample),Brillare,2,19,2
+2026-12-20,gpt-oss-120b + web search (grounded sample),Dove,2,19,2
+2026-12-20,gpt-oss-120b + web search (grounded sample),Wishcare,2,19,2
+2026-12-20,gpt-oss-120b + web search (grounded sample),Bare Anatomy,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Head & Shoulders,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Indulekha,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Jovees,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Juicy Chemistry,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Kama Ayurveda,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Sebamed,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Soulflower,1,19,1
+2026-12-20,gpt-oss-120b + web search (grounded sample),Tresemme,1,19,1

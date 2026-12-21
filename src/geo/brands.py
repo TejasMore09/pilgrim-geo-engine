@@ -83,6 +83,11 @@ class BrandDetector:
         )
 
 
+def untracked_brands(config: BrandConfig) -> BrandDetector:
+    """Only the untracked brands."""
+    return BrandDetector(config, config.other_brands)
+
+
 def every_brand(config: BrandConfig) -> BrandDetector:
     """Tracked and untracked brands: for checking that content names no other brand."""
     return BrandDetector(config, config.brands + config.other_brands)

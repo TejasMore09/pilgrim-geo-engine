@@ -25,6 +25,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from geo import config
+from geo.brands import untracked_brands
 from geo.db import Db, make_pool, migrate, ping
 from geo.pipeline import steps
 from geo.pipeline.drafts import chosen_drafts
@@ -32,6 +33,7 @@ from geo.pipeline.opportunities import checked_reason
 from geo.pipeline.ranking import RankedGroup, group_label, ranked_groups
 from geo.pipeline.runs import RunActiveError, RunContext, run_steps, start_run
 from geo.pipeline.share_of_voice import ALL_BRANDS
+from geo.pipeline.sov_stats import OtherBrand, count_other_brands, wilson
 from geo.settings import Settings, get_settings
 
 log = logging.getLogger(__name__)
@@ -113,6 +115,8 @@ class BrandShare(BaseModel):
     raw_mentions: int
     raw_answers: int
     stability: float | None
+    low: float  # 95% Wilson interval of answers_mentioning / total_questions
+    high: float
 
 
 class BuyerAnswer(BaseModel):
@@ -347,7 +351,16 @@ def _add_routes(app: FastAPI) -> None:
                 "WHERE m.status = 'complete' ORDER BY s.run_date, s.grounded, s.model, s.brand = %s, s.brand",
                 (ALL_BRANDS,),
             ).fetchall()
-        return [BrandShare(**r) for r in rows]
+        shares = []
+        for r in rows:
+            low, high = wilson(r["answers_mentioning"], r["total_questions"])
+            shares.append(BrandShare(**r, low=round(low, 3), high=round(high, 3)))
+        return shares
+
+    @app.get("/share-of-voice/other-brands", tags=["share of voice"])
+    def other_brand_counts(db: Database) -> list[OtherBrand]:
+        """Untracked brands the AI answers name (config/brands.yaml, other_brands), per measurement and model."""
+        return count_other_brands(db, untracked_brands(config.load_brands()))
 
     @app.get("/share-of-voice/answers", tags=["share of voice"])
     def answers(

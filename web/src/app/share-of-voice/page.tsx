@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Empty, PageTitle, Panel } from "@/components/page";
-import { ShareBars } from "@/components/share-bars";
+import { RANGE_NOTE, ShareBars } from "@/components/share-bars";
 import { Trend } from "@/components/trend";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ALL, day, get, type BrandShare, type BuyerAnswer, type CitedSite } from "@/lib/api";
+import { ALL, day, get, type BrandShare, type BuyerAnswer, type CitedSite, type OtherBrand } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Share of voice" };
 
@@ -13,16 +13,25 @@ const QUESTION_IDS = Array.from({ length: 20 }, (_, i) => `q${String(i + 1).padS
 export default async function ShareOfVoice({ searchParams }: PageProps<"/share-of-voice">) {
   const asked = String((await searchParams).q ?? "");
   const questionId = QUESTION_IDS.includes(asked) ? asked : "q01";
-  const [rows, sites, answers] = await Promise.all([
+  const [rows, sites, answers, others] = await Promise.all([
     get<BrandShare[]>("/share-of-voice"),
     get<CitedSite[]>("/share-of-voice/citations"),
     get<BuyerAnswer[]>(`/share-of-voice/answers?question_id=${questionId}`),
+    get<OtherBrand[]>("/share-of-voice/other-brands"),
   ]);
   const trend = rows.filter((r) => !r.grounded);
   const latest = trend.at(-1)?.run_date;
   const models = [...new Set(trend.map((r) => r.model))];
   const searched = rows.filter((r) => r.grounded && r.brand !== ALL);
   const searchDate = searched.at(-1)?.run_date;
+  const otherDate = others.at(-1)?.run_date;
+  const otherModels = [...new Set(others.filter((o) => o.run_date === otherDate).map((o) => o.model))];
+  const otherBrands = [...new Set(others.filter((o) => o.run_date === otherDate).map((o) => o.brand))].sort(
+    (a, b) =>
+      others.filter((o) => o.run_date === otherDate && o.brand === b).reduce((n, o) => n + o.answers_naming, 0) -
+        others.filter((o) => o.run_date === otherDate && o.brand === a).reduce((n, o) => n + o.answers_naming, 0) ||
+      a.localeCompare(b),
+  );
 
   return (
     <>
@@ -46,7 +55,8 @@ export default async function ShareOfVoice({ searchParams }: PageProps<"/share-o
                     <>
                       {day(latest)}. Answers from the model&apos;s memory, without web search.
                       {total?.stability != null &&
-                        ` When a brand came up at all, all three answers agreed ${Math.round(total.stability * 100)}% of the time.`}
+                        ` When a brand came up at all, all three answers agreed ${Math.round(total.stability * 100)}% of the time.`}{" "}
+                      {RANGE_NOTE}
                     </>
                   }
                 >
@@ -78,6 +88,7 @@ export default async function ShareOfVoice({ searchParams }: PageProps<"/share-o
                     <TableHead>Model</TableHead>
                     <TableHead>Brand</TableHead>
                     <TableHead className="text-right">Questions</TableHead>
+                    <TableHead className="text-right">95% range</TableHead>
                     <TableHead className="text-right">Single answers</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -91,6 +102,9 @@ export default async function ShareOfVoice({ searchParams }: PageProps<"/share-o
                         <TableCell>{r.brand}</TableCell>
                         <TableCell className="text-right tabular-nums">
                           {r.answers_mentioning} of {r.total_questions}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {Math.round(r.low * 100)}–{Math.round(r.high * 100)}%
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {r.raw_mentions} of {r.raw_answers}
@@ -126,6 +140,48 @@ export default async function ShareOfVoice({ searchParams }: PageProps<"/share-o
               </Panel>
             </div>
           )}
+
+          <Panel
+            title="Other brands named"
+            note={
+              otherDate
+                ? `${day(otherDate)}. Brands we don't track that the same answers named, found by the same rules. Single answers naming each one.`
+                : undefined
+            }
+          >
+            {otherBrands.length === 0 ? (
+              <Empty>No untracked brand was named.</Empty>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Brand</TableHead>
+                    {otherModels.map((m) => (
+                      <TableHead key={m} className="text-right">
+                        {m}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {otherBrands.map((brand) => (
+                    <TableRow key={brand}>
+                      <TableCell>{brand}</TableCell>
+                      {otherModels.map((m) => {
+                        const row = others.find((o) => o.run_date === otherDate && o.model === m && o.brand === brand);
+                        const total = others.find((o) => o.run_date === otherDate && o.model === m)?.total_answers;
+                        return (
+                          <TableCell key={m} className="text-right tabular-nums">
+                            {row ? `${row.answers_naming} of ${row.total_answers}` : `0 of ${total}`}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Panel>
 
           <Panel title="Check the answers" note="The stored answers behind the numbers, from the latest measurement.">
             <form className="mb-4 flex flex-wrap items-center gap-2 text-sm">

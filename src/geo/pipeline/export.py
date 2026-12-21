@@ -9,15 +9,17 @@ from pathlib import Path
 
 import yaml
 
+from geo.brands import BrandDetector
 from geo.config import Product
 from geo.db import Db
 from geo.pipeline.drafts import chosen_drafts
 from geo.pipeline.ranking import TOP_GROUPS, RankedGroup, content_groups, group_label, ranked_groups
 from geo.pipeline.runs import RunContext, StepResult
 from geo.pipeline.share_of_voice import ALL_BRANDS
+from geo.pipeline.sov_stats import count_other_brands, wilson
 
 
-def export(ctx: RunContext, folder: Path, products: list[Product]) -> StepResult:
+def export(ctx: RunContext, folder: Path, products: list[Product], untracked: BrandDetector) -> StepResult:
     folder.mkdir(parents=True, exist_ok=True)
     return StepResult(
         counts={
@@ -28,6 +30,8 @@ def export(ctx: RunContext, folder: Path, products: list[Product]) -> StepResult
             ),
             "share_of_voice_rows": write_share_of_voice(ctx.db, folder / "share_of_voice.csv"),
             "stability_rows": write_stability(ctx.db, folder / "share_of_voice_stability.csv"),
+            "interval_rows": write_intervals(ctx.db, folder / "share_of_voice_intervals.csv"),
+            "other_brand_rows": write_other_brands(ctx.db, untracked, folder / "other_brands.csv"),
             "citation_rows": write_citations(ctx.db, folder / "citations.csv"),
             "drafts": write_content(ctx.db, folder / "content", products),
         }
@@ -66,6 +70,38 @@ def write_share_of_voice(db: Db, path: Path) -> int:
         ).fetchall()
     header = ["run_date", "model", "brand", "answers_mentioning", "total_questions"]
     return _write_csv(path, header, (r.values() for r in rows))
+
+
+def write_intervals(db: Db, path: Path) -> int:
+    """The trend numbers with a 95% Wilson interval: a change inside the range is too small to call."""
+    with db.connection() as conn:
+        rows = conn.execute(
+            "SELECT s.run_date, s.model, s.brand, s.answers_mentioning, s.total_questions "
+            "FROM share_of_voice s JOIN sov_measurements m ON m.id = s.measurement_id "
+            "WHERE m.status = 'complete' AND NOT s.grounded AND s.brand <> %s "
+            "ORDER BY s.run_date, s.model, s.answers_mentioning DESC, s.brand",
+            (ALL_BRANDS,),
+        ).fetchall()
+    header = ["run_date", "model", "brand", "answers_mentioning", "total_questions", "low_95", "high_95"]
+    return _write_csv(
+        path,
+        header,
+        (
+            [*r.values(), *(f"{x:.3f}" for x in wilson(r["answers_mentioning"], r["total_questions"]))]
+            for r in rows
+        ),
+    )
+
+
+def write_other_brands(db: Db, detector: BrandDetector, path: Path) -> int:
+    """Untracked brands named in the stored answers."""
+    header = ["run_date", "model", "brand", "answers_naming", "total_answers", "questions_naming"]
+    rows = count_other_brands(db, detector)
+    return _write_csv(
+        path,
+        header,
+        ((r.run_date, r.model, r.brand, r.answers_naming, r.total_answers, r.questions_naming) for r in rows),
+    )
 
 
 def write_stability(db: Db, path: Path) -> int:

@@ -1,0 +1,13 @@
+run_date,model,brand,answers_mentioning,total_questions,low_95,high_95
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Minimalist,9,20,0.258,0.658
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Mamaearth,8,20,0.219,0.613
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Pilgrim,5,20,0.112,0.469
+2026-12-20,gemini-3.5-flash-lite (ungrounded),Plum,3,20,0.052,0.360
+2026-12-20,gemini-3.5-flash-lite (ungrounded),The Derma Co,0,20,0.000,0.161
+2026-12-20,gemini-3.5-flash-lite (ungrounded),WOW Skin Science,0,20,0.000,0.161
+2026-12-20,gpt-oss-120b (ungrounded),Mamaearth,16,20,0.584,0.919
+2026-12-20,gpt-oss-120b (ungrounded),WOW Skin Science,9,20,0.258,0.658
+2026-12-20,gpt-oss-120b (ungrounded),Minimalist,0,20,0.000,0.161
+2026-12-20,gpt-oss-120b (ungrounded),Pilgrim,0,20,0.000,0.161
+2026-12-20,gpt-oss-120b (ungrounded),Plum,0,20,0.000,0.161
+2026-12-20,gpt-oss-120b (ungrounded),The Derma Co,0,20,0.000,0.161

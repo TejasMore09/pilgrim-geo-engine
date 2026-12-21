@@ -101,7 +101,9 @@ def test_reads_return_the_stored_data(client: TestClient, filled: None) -> None:
     assert detail["wordings"] == ["Is it ok to use?"]
     assert client.get("/opportunities").json()[0]["draft_id"] == 1
     assert client.get("/drafts/1").json()["body_md"] == "Body"
-    assert client.get("/share-of-voice").json()[0]["brand"] == "Plum"
+    share = client.get("/share-of-voice").json()[0]
+    assert (share["brand"], share["low"], share["high"]) == ("Plum", 0.207, 1.0)
+    assert client.get("/share-of-voice/other-brands").json() == []
     assert client.get("/share-of-voice/answers?question_id=q01").json()[0]["brands"] == ["Plum"]
     assert client.get("/share-of-voice/citations").json()[0]["domain"] == "nykaa.com"
     assert client.get("/runs").json()[0]["steps"][0]["counts"] == {"n": 2}

@@ -63,6 +63,8 @@ export type BrandShare = {
   raw_mentions: number;
   raw_answers: number;
   stability: number | null;
+  low: number;
+  high: number;
 };
 
 export type BuyerAnswer = {
@@ -73,6 +75,16 @@ export type BuyerAnswer = {
   repeat: number;
   answer: string;
   brands: string[];
+};
+
+export type OtherBrand = {
+  run_date: string;
+  model: string;
+  grounded: boolean;
+  brand: string;
+  answers_naming: number;
+  total_answers: number;
+  questions_naming: number;
 };
 
 export type CitedSite = { run_date: string; model: string; domain: string; answers_citing: number };

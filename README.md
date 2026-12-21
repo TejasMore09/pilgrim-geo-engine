@@ -27,6 +27,8 @@ Updated by the weekly run:
 - [`output/questions_medical.csv`](output/questions_medical.csv): medical questions, listed apart and never used for content
 - [`output/share_of_voice.csv`](output/share_of_voice.csv): brand mentions per model and week
 - [`output/share_of_voice_stability.csv`](output/share_of_voice_stability.csv): how much repeated answers agreed
+- [`output/share_of_voice_intervals.csv`](output/share_of_voice_intervals.csv): the trend numbers with a 95% range
+- [`output/other_brands.csv`](output/other_brands.csv): untracked brands the same AI answers named
 - [`output/citations.csv`](output/citations.csv): sites an AI model cited when it could search the web
 - [`output/content/`](output/content): three content drafts
 

@@ -6,7 +6,7 @@ import logging
 from functools import partial
 
 from geo import config
-from geo.brands import BrandDetector, every_brand
+from geo.brands import BrandDetector, every_brand, untracked_brands
 from geo.db import Db
 from geo.llm import Gemini, Groq
 from geo.pipeline import share_of_voice as sov
@@ -130,7 +130,9 @@ def drafts(ctx: RunContext) -> StepResult:
 
 
 def export(ctx: RunContext) -> StepResult:
-    return export_files(ctx, OUTPUT_DIR, config.load_products().approved)
+    return export_files(
+        ctx, OUTPUT_DIR, config.load_products().approved, untracked_brands(config.load_brands())
+    )
 
 
 # Share of voice goes first: it has to finish on its date, so it gets the shared Gemini quota before anything else.
