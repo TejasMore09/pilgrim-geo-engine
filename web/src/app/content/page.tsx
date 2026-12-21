@@ -19,7 +19,8 @@ export default async function Content() {
     <>
       <PageTitle title="Content">
         Drafts for the questions worth answering first. Each one passed the claim checks, and each one still needs a
-        person to read it before it goes live.
+        person to read it before it goes live. A draft that fails a check added since it was written is held back
+        until it&apos;s rewritten.
       </PageTitle>
 
       {drafts.length === 0 ? (
@@ -30,11 +31,15 @@ export default async function Content() {
             <li key={d.id} className="relative flex flex-col rounded-xl border bg-white p-5 hover:border-foreground/30">
               <div className="flex gap-2">
                 <Badge variant="secondary">{d.format}</Badge>
+                {d.problems.length > 0 && <Badge variant="destructive">Needs rewrite</Badge>}
               </div>
               <Link href={`/content/${d.id}`} className="mt-3 font-medium after:absolute after:inset-0">
                 {d.title}
               </Link>
               <p className="mt-2 flex-1 text-sm text-muted-foreground">Answers: {d.question}</p>
+              {d.problems.length > 0 && (
+                <p className="mt-2 text-sm text-destructive">Held back from export: {d.problems[0]}</p>
+              )}
               <p className="mt-3 text-xs text-muted-foreground">
                 {d.group_id}, written {day(d.created_at)}
               </p>

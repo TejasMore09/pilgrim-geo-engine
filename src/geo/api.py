@@ -28,7 +28,7 @@ from geo import config
 from geo.brands import untracked_brands
 from geo.db import Db, make_pool, migrate, ping
 from geo.pipeline import steps
-from geo.pipeline.drafts import chosen_drafts
+from geo.pipeline.drafts import checked_drafts
 from geo.pipeline.opportunities import checked_reason
 from geo.pipeline.ranking import RankedGroup, group_label, ranked_groups
 from geo.pipeline.runs import RunActiveError, RunContext, run_steps, start_run
@@ -98,6 +98,9 @@ class DraftSummary(BaseModel):
     title: str
     status: str
     created_at: datetime
+    problems: list[
+        str
+    ] = []  # what today's checks find; a draft with problems is held back as "needs rewrite"
 
 
 class Draft(DraftSummary):
@@ -328,8 +331,11 @@ def _add_routes(app: FastAPI) -> None:
 
     @app.get("/drafts", tags=["content"])
     def drafts(db: Database) -> list[DraftSummary]:
-        """This week's three drafts, the same ones as in output/content/."""
-        return [DraftSummary(**{**r, "group_id": group_label(r["group_id"])}) for r in chosen_drafts(db)]
+        """This week's drafts. One with `problems` fails today's checks and is held back from output/content/."""
+        rules = steps.draft_rules()
+        return [
+            DraftSummary(**{**r, "group_id": group_label(r["group_id"])}) for r in checked_drafts(db, rules)
+        ]
 
     @app.get("/drafts/{draft_id}", tags=["content"])
     def draft(draft_id: int, db: Database) -> Draft:
@@ -342,7 +348,10 @@ def _add_routes(app: FastAPI) -> None:
         if row is None:
             raise HTTPException(404, f"No draft {draft_id}")
         schema = json_ld(row["format"], row["title"], row["question"], row["body_md"])
-        return Draft(**{**row, "group_id": group_label(row["group_id"]), "json_ld": schema})
+        problems = steps.draft_rules().problems(row) if row["status"] == "ready" else []
+        return Draft(
+            **{**row, "group_id": group_label(row["group_id"]), "json_ld": schema, "problems": problems}
+        )
 
     # ---------- share of voice ----------
 

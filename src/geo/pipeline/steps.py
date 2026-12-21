@@ -11,7 +11,7 @@ from geo.db import Db
 from geo.llm import Gemini, Groq
 from geo.pipeline import share_of_voice as sov
 from geo.pipeline.collect import collect as collect_comments
-from geo.pipeline.drafts import Writer, write_drafts
+from geo.pipeline.drafts import DraftRules, Writer, write_drafts
 from geo.pipeline.export import export as export_files
 from geo.pipeline.extract import extract as extract_signals
 from geo.pipeline.group import group as group_signals
@@ -129,10 +129,15 @@ def drafts(ctx: RunContext) -> StepResult:
     return write_drafts(ctx, writer, config.load_products().approved)
 
 
+def draft_rules() -> DraftRules:
+    """Today's code checks for saved drafts: the export and the API both hold back drafts that fail them."""
+    brands = config.load_brands()
+    products, facts = config.load_products().approved, config.load_hair_facts().facts
+    return DraftRules(products, facts, every_brand(brands), brands.own_brand)
+
+
 def export(ctx: RunContext) -> StepResult:
-    return export_files(
-        ctx, OUTPUT_DIR, config.load_products().approved, untracked_brands(config.load_brands())
-    )
+    return export_files(ctx, OUTPUT_DIR, draft_rules(), untracked_brands(config.load_brands()))
 
 
 # Share of voice goes first: it has to finish on its date, so it gets the shared Gemini quota before anything else.

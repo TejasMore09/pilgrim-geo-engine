@@ -29,10 +29,21 @@ export default async function DraftPage({ params }: PageProps<"/content/[id]">) 
           <Panel title="Before publishing">
             <div className="space-y-3 text-sm">
               <p>
-                <Badge variant={draft.status === "ready" ? "secondary" : "destructive"}>
-                  {draft.status === "ready" ? "Passed automatic checks" : "Blocked by checks"}
+                <Badge variant={draft.status === "ready" && draft.problems.length === 0 ? "secondary" : "destructive"}>
+                  {draft.status !== "ready"
+                    ? "Blocked by checks"
+                    : draft.problems.length > 0
+                      ? "Needs rewrite"
+                      : "Passed automatic checks"}
                 </Badge>
               </p>
+              {draft.problems.length > 0 && (
+                <ul className="list-disc space-y-1 pl-4 text-destructive">
+                  {draft.problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              )}
               <p className="text-muted-foreground">
                 Read it through, check the product facts against the live pages, then publish.
               </p>

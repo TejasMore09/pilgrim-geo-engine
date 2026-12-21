@@ -13,7 +13,16 @@ from geo.brands import every_brand, untracked_brands
 from geo.config import load_brands, load_buyer_questions, load_hair_facts, load_products
 from geo.db import Db
 from geo.llm import Gemini, QuotaExhaustedError
-from geo.pipeline.drafts import Review, Writer, Written, chosen_drafts, pick_facts, write_drafts
+from geo.pipeline.drafts import (
+    DraftRules,
+    Review,
+    Writer,
+    Written,
+    checked_drafts,
+    chosen_drafts,
+    pick_facts,
+    write_drafts,
+)
 from geo.pipeline.export import export
 from geo.pipeline.opportunities import Rating, Ratings, find_opportunities, is_medical, page_question
 from geo.pipeline.ranking import ranked_groups
@@ -249,15 +258,36 @@ def test_quota_error_is_reported(db: Db, ctx: RunContext) -> None:
     assert "Stopped with 0 drafts ready" in draft(ctx, FakeGemini(quota=True)).errors[0]
 
 
+def rules() -> DraftRules:
+    return DraftRules(PRODUCTS, load_hair_facts().facts, every_brand(load_brands()), "Pilgrim")
+
+
+def test_a_draft_that_fails_todays_checks_is_held_back(db: Db, ctx: RunContext, tmp_path: Path) -> None:
+    for question in TOPICS:
+        add_group(db, question, [1, 2, 3, 4, 5])
+    opportunities(ctx)
+    draft(ctx, FakeGemini())
+    with db.connection() as conn:  # as if written before the opening check existed
+        conn.execute(
+            "UPDATE drafts SET body_md = 'You cannot stop shedding. ' || body_md "
+            "WHERE id = (SELECT min(id) FROM drafts)"
+        )
+    result = export(ctx, tmp_path, rules(), untracked_brands(load_brands()))
+    assert (result.counts["drafts"], result.counts["drafts_held_back"]) == (2, 1)
+    assert len(list((tmp_path / "content").glob("*.md"))) == 2
+    held = [d for d in checked_drafts(db, rules()) if d["problems"]]
+    assert len(held) == 1 and "negative framing" in held[0]["problems"][0]
+
+
 def test_export_is_the_same_on_rerun(db: Db, ctx: RunContext, tmp_path: Path) -> None:
     for question in TOPICS:
         add_group(db, question, [1, 2, 3, 4, 5])
     add_group(db, "How do I apply minoxidil?", [1, 2, 3, 4, 5])
     opportunities(ctx)
     draft(ctx, FakeGemini())
-    export(ctx, tmp_path, PRODUCTS, untracked_brands(load_brands()))
+    export(ctx, tmp_path, rules(), untracked_brands(load_brands()))
     first = {p.name: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
-    export(ctx, tmp_path, PRODUCTS, untracked_brands(load_brands()))
+    export(ctx, tmp_path, rules(), untracked_brands(load_brands()))
     assert {p.name: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == first
     assert len(list((tmp_path / "content").glob("*.md"))) == 3
     assert all(

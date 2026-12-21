@@ -45,6 +45,7 @@ export type DraftSummary = {
   title: string;
   status: "ready" | "blocked";
   created_at: string;
+  problems: string[];
 };
 
 export type Draft = DraftSummary & {

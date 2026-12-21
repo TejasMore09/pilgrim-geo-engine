@@ -137,6 +137,27 @@ class Writer:
     own_brand: str
 
 
+@dataclass(frozen=True)
+class DraftRules:
+    """What a saved draft is checked against today. Code checks only, so no model calls."""
+
+    products: list[Product]
+    facts: list[HairFact]
+    detector: BrandDetector
+    own_brand: str
+
+    def problems(self, draft: dict[str, Any]) -> list[str]:
+        linked = [p for p in self.products if p.url in draft["body_md"]]
+        brief = Brief(draft["group_id"], draft["question"], "", draft["format"], linked, [])
+        written = Written(title=draft["title"], body_md=draft["body_md"])
+        return [str(p) for p in code_checks(self, brief, written)]
+
+
+def checked_drafts(db: Db, rules: DraftRules) -> list[dict[str, Any]]:
+    """The chosen drafts, each with `problems` under today's checks. One with problems is held back from export."""
+    return [{**d, "problems": rules.problems(d)} for d in chosen_drafts(db)]
+
+
 def write_drafts(ctx: RunContext, writer: Writer, products: list[Product]) -> StepResult:
     """The best opportunities, each in the format its scoring chose, about three different kinds of product."""
     result = StepResult(counts={"drafts_new": 0, "drafts_kept": 0, "drafts_blocked": 0})
@@ -360,11 +381,11 @@ def build_prompt(brief: Brief, facts: list[HairFact]) -> str:
     )
 
 
-def _facts(writer: Writer, brief: Brief) -> list[HairFact]:
+def _facts(writer: Writer | DraftRules, brief: Brief) -> list[HairFact]:
     return brief.facts or writer.facts
 
 
-def code_checks(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
+def code_checks(writer: Writer | DraftRules, brief: Brief, written: Written) -> list[Problem]:
     text = f"{written.title}\n\n{written.body_md}"
     names = [n for p in brief.products for n in (p.name, p.short_name)]
     product_facts = [f for p in brief.products for f in [p.name, *p.facts]]

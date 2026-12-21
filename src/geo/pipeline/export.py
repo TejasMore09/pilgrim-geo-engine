@@ -11,9 +11,8 @@ from pathlib import Path
 import yaml
 
 from geo.brands import BrandDetector
-from geo.config import Product
 from geo.db import Db
-from geo.pipeline.drafts import chosen_drafts
+from geo.pipeline.drafts import DraftRules, checked_drafts
 from geo.pipeline.ranking import TOP_GROUPS, RankedGroup, content_groups, group_label, ranked_groups
 from geo.pipeline.runs import RunContext, StepResult
 from geo.pipeline.share_of_voice import ALL_BRANDS
@@ -21,8 +20,9 @@ from geo.pipeline.sov_stats import count_other_brands, wilson
 from geo.pipeline.structured import json_ld
 
 
-def export(ctx: RunContext, folder: Path, products: list[Product], untracked: BrandDetector) -> StepResult:
+def export(ctx: RunContext, folder: Path, rules: DraftRules, untracked: BrandDetector) -> StepResult:
     folder.mkdir(parents=True, exist_ok=True)
+    written, held_back = write_content(ctx.db, folder / "content", rules)
     return StepResult(
         counts={
             "question_groups": write_questions(content_groups(ctx.db), folder / "questions.csv"),
@@ -35,7 +35,8 @@ def export(ctx: RunContext, folder: Path, products: list[Product], untracked: Br
             "interval_rows": write_intervals(ctx.db, folder / "share_of_voice_intervals.csv"),
             "other_brand_rows": write_other_brands(ctx.db, untracked, folder / "other_brands.csv"),
             "citation_rows": write_citations(ctx.db, folder / "citations.csv"),
-            "drafts": write_content(ctx.db, folder / "content", products),
+            "drafts": written,
+            "drafts_held_back": held_back,
         }
     )
 
@@ -137,13 +138,19 @@ def write_citations(db: Db, path: Path) -> int:
     return _write_csv(path, header, (r.values() for r in rows))
 
 
-def write_content(db: Db, folder: Path, products: list[Product]) -> int:
-    """The latest chosen draft of each format, with links to where the question was asked."""
-    drafts = chosen_drafts(db)
+def write_content(db: Db, folder: Path, rules: DraftRules) -> tuple[int, int]:
+    """The chosen drafts that pass today's checks, with links to where the question was asked.
+
+    Returns (written, held back). A draft that fails a check added since it was written is held back until it's
+    rewritten: the dashboard shows it as needing a rewrite, with the reason.
+    """
+    drafts = checked_drafts(db, rules)
     if not drafts:  # keep last week's files rather than leaving the folder empty
-        return 0
+        return 0, 0
     groups = {g.id: g for g in ranked_groups(db)}
     drafts = [d for d in drafts if d["group_id"] in groups]  # its comments may have been deleted
+    held_back = sum(bool(d["problems"]) for d in drafts)
+    drafts = [d for d in drafts if not d["problems"]]
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*.md"):
         old.unlink()
@@ -158,7 +165,7 @@ def write_content(db: Db, folder: Path, products: list[Product]) -> int:
                 "group_id": group_label(g.id),
                 "mentions": g.mentions,
                 "latest_mention": g.latest.date().isoformat(),
-                "products": [p.id for p in products if p.url in d["body_md"]],
+                "products": [p.id for p in rules.products if p.url in d["body_md"]],
                 "written_by": d["model"],
                 "created": d["created_at"].date().isoformat(),
                 "status": "draft, passed automatic checks, needs a person's review",
@@ -179,7 +186,7 @@ def write_content(db: Db, folder: Path, products: list[Product]) -> int:
         )
         path = folder / f"{d['format']}-{slug(d['question'])}.md"
         path.write_text(text, encoding="utf-8", newline="\n")
-    return len(drafts)
+    return len(drafts), held_back
 
 
 def slug(text: str) -> str:
