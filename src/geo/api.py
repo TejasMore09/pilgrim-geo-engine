@@ -34,6 +34,7 @@ from geo.pipeline.ranking import RankedGroup, group_label, ranked_groups
 from geo.pipeline.runs import RunActiveError, RunContext, run_steps, start_run
 from geo.pipeline.share_of_voice import ALL_BRANDS
 from geo.pipeline.sov_stats import OtherBrand, count_other_brands, wilson
+from geo.pipeline.structured import json_ld
 from geo.settings import Settings, get_settings
 
 log = logging.getLogger(__name__)
@@ -103,6 +104,7 @@ class Draft(DraftSummary):
     body_md: str
     model: str
     checks: dict[str, Any]
+    json_ld: dict[str, Any]  # schema.org FAQPage or Article, for the page's <head>
 
 
 class BrandShare(BaseModel):
@@ -333,12 +335,14 @@ def _add_routes(app: FastAPI) -> None:
     def draft(draft_id: int, db: Database) -> Draft:
         with db.connection() as conn:
             row = conn.execute(
-                "SELECT d.*, g.question FROM drafts d JOIN question_groups g ON g.id = d.group_id WHERE d.id = %s",
+                "SELECT d.*, coalesce(d.question, g.question) AS question "
+                "FROM drafts d JOIN question_groups g ON g.id = d.group_id WHERE d.id = %s",
                 (draft_id,),
             ).fetchone()
         if row is None:
             raise HTTPException(404, f"No draft {draft_id}")
-        return Draft(**{**row, "group_id": group_label(row["group_id"])})
+        schema = json_ld(row["format"], row["title"], row["question"], row["body_md"])
+        return Draft(**{**row, "group_id": group_label(row["group_id"]), "json_ld": schema})
 
     # ---------- share of voice ----------
 

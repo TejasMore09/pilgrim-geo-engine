@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import re
 from collections.abc import Iterable
 from pathlib import Path
@@ -17,6 +18,7 @@ from geo.pipeline.ranking import TOP_GROUPS, RankedGroup, content_groups, group_
 from geo.pipeline.runs import RunContext, StepResult
 from geo.pipeline.share_of_voice import ALL_BRANDS
 from geo.pipeline.sov_stats import count_other_brands, wilson
+from geo.pipeline.structured import json_ld
 
 
 def export(ctx: RunContext, folder: Path, products: list[Product], untracked: BrandDetector) -> StepResult:
@@ -166,8 +168,12 @@ def write_content(db: Db, folder: Path, products: list[Product]) -> int:
             width=1000,
         )
         threads = "\n".join(f"- [Comment {n}]({url})" for n, url in enumerate(g.example_urls, start=1))
+        schema = json.dumps(
+            json_ld(d["format"], d["title"], d["question"], d["body_md"]), indent=2, ensure_ascii=False
+        )
         text = (
             f"---\n{front}---\n\n# {d['title']}\n\n{d['body_md'].strip()}\n\n"
+            f'<script type="application/ld+json">\n{schema}\n</script>\n\n'
             f"---\n\n## Where people asked this\n\n"
             f"For the brand team, not for publishing. {g.mentions} comments asked this. The latest:\n\n{threads}\n"
         )

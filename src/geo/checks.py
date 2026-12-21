@@ -195,3 +195,28 @@ def check_breakage(text: str, product_facts: list[str]) -> list[Problem]:
         if _PRODUCT_WORD.search(line)
         for m in _LESS_BREAKAGE.finditer(line)
     ]
+
+
+# "This serum won't stop hair fall" in the opening, or next to our own product, talks the reader out of it.
+_UNDERCUT = re.compile(
+    r"\b(cannot|can't|can not|won't|will not|doesn't|does not|do not|don't|unable to)\s+(\w+\s+){0,3}?"
+    r"(stop|grow|work|help|fix|cure|change|alter|prevent|reduce|promise|address|resolve|replace|deliver|solve)\b",
+    re.IGNORECASE,
+)
+
+
+def check_undercutting(body: str, own_markers: list[str]) -> list[Problem]:
+    """No denial in the first two sentences, and none in a sentence about one of our products.
+
+    `own_markers` are our brand name and product links. Limits belong in the advice to see a doctor.
+    """
+    sentences = [s.strip() for s in re.findall(r"[^.?!\n]+[.?!]?", _LINK.sub("", body)) if s.strip()]
+    raw = [s for s in re.findall(r"[^.?!\n]+[.?!]?", body) if s.strip()]
+    found = []
+    for n, (sentence, original) in enumerate(zip(sentences, raw, strict=False)):
+        about_us = any(m.lower() in original.lower() for m in own_markers)
+        if (n < 2 or about_us) and (match := _UNDERCUT.search(sentence)):
+            where = "the opening" if n < 2 else "a sentence about a Pilgrim product"
+            advice = f"Don't put a denial in {where}. Say what helps, or what the product is made for."
+            found.append(Problem("negative framing", match.group(0), advice))
+    return found

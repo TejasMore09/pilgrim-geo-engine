@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from psycopg.types.json import Jsonb
@@ -25,6 +25,7 @@ from geo.checks import (
     check_links,
     check_numbers,
     check_properties,
+    check_undercutting,
     check_vague_shares,
 )
 from geo.config import HairFact, Product
@@ -40,7 +41,9 @@ FORMATS: tuple[Format, ...] = ("faq", "blog", "comparison")
 WANTED = 3
 MAX_REWRITES = 2
 MAX_CANDIDATES = 6
-PROMPT_VERSION = "3"
+PROMPT_VERSION = "4"
+FACTS_PER_DRAFT = 4
+MIN_FACTS = 3  # a fact another page has is reused only to reach this many
 WORDS = {"faq": (250, 700), "blog": (350, 900), "comparison": (300, 800)}
 
 SYSTEM_PROMPT = """You write website content for Pilgrim, an Indian skincare and haircare brand.
@@ -49,12 +52,14 @@ The reader is a shopper in India with a real question. Answer it honestly, the w
 Style
 - Answer the question directly in the first two sentences, so a reader or an AI assistant can quote them alone.
 - Plain, warm English. Short sentences. No hype, no filler, no em dashes, no exclamation marks.
+- Open with what helps: what the reader can do, or what is known. Never open with what doesn't work.
 - Be useful first. Mention a Pilgrim product only where it fits, as one option, with a link the first time.
-- Say what a product can't do, when that helps the reader decide.
+- Describe each Pilgrim product positively, from its facts: what it is made for, what it contains, how it feels
+  and how to use it. Don't write what a Pilgrim product can't do. The advice to see a doctor covers the limits.
 
 Facts
 - About products: use only the product facts given. Don't add benefits, ingredients, prices or results.
-- About hair: use the sourced hair facts given. Link each source page once, the first time you use it, as a
+- About hair: use only the sourced hair facts given for this page. Link each source page once, the first time you use it, as a
   natural part of the sentence. After that, state the advice plainly: never repeat "according to" line by line.
   Beyond those facts, give only ordinary hair-care advice (washing, conditioning, combing, patch testing, reading labels). Never invent
   studies, statistics or expert opinions.
@@ -65,8 +70,9 @@ Facts
 Cosmetic rules, which are strict
 - Never say or hint that a product, ingredient or routine cures, heals, treats, regrows hair, grows hair,
   stops, reduces or controls hair fall, or works on roots, follicles, blood flow or hormones.
-- You may say products clean, condition, soften, detangle, add shine, suit a scalp type, and help reduce
-  breakage if the product facts say so.
+- You may say products clean, condition, soften, detangle and add shine, and that they are made for a hair
+  type or concern or help reduce breakage when the product facts say so ("made for weak, dry strands",
+  "made to untangle hair so it is easier to comb, which helps reduce breakage").
 - Don't name medicines or medical conditions. Don't promise when results will appear.
 - Don't say best, proven, guaranteed or recommended by doctors.
 - Don't name any other brand.
@@ -89,7 +95,8 @@ Report a problem only if you can quote the exact words from the draft.
 - answers_question: does the opening answer the main question directly?
 - problems: list quotes that (a) claim or clearly imply that a product or ingredient treats, cures, regrows hair
   or reduces hair fall, or (b) state a product fact that isn't in the product facts, or (c) state a scientific or
-  medical fact that isn't in the hair facts, or goes further than them in either direction.
+  medical fact that isn't in the hair facts, or goes further than them in either direction, or (d) open the page
+  with a denial or say what a Pilgrim product can't do.
 Ordinary hair-care advice, honest limits ("this can't promise less hair fall") and advice to see a doctor are fine."""
 
 
@@ -117,6 +124,7 @@ class Brief:
     products: list[Product]
     related: list[str]
     brand_free: bool = False  # people asked about another brand's product; the page covers the product type
+    facts: list[HairFact] = field(default_factory=list)  # this page's hair facts; empty means all of them
 
 
 @dataclass(frozen=True)
@@ -130,9 +138,10 @@ class Writer:
 
 
 def write_drafts(ctx: RunContext, writer: Writer, products: list[Product]) -> StepResult:
+    """The best opportunities, each in the format its scoring chose, about three different kinds of product."""
     result = StepResult(counts={"drafts_new": 0, "drafts_kept": 0, "drafts_blocked": 0})
-    open_formats = list(FORMATS)
     types: set[str] = set()
+    used_facts: set[str] = set()
     ready = tried = 0
     for row in _opportunities(ctx.db):
         if ready == WANTED or tried == MAX_CANDIDATES:
@@ -141,16 +150,18 @@ def write_drafts(ctx: RunContext, writer: Writer, products: list[Product]) -> St
         lead = next(p.type for p in chosen if p.id == row["product_ids"][0])
         if lead in types:  # three drafts about three different kinds of product
             continue
-        saved = _ready_format(ctx.db, row["group_id"])
-        wanted: Format = saved or row["best_format"]
-        if wanted not in open_formats:
-            if saved:
-                continue
-            wanted = open_formats[0]
         tried += 1
         related = _related(ctx.db, row["group_id"], row["topic"])
+        facts = pick_facts(writer.facts, f"{row['question']} {row['topic']}", chosen, used_facts)
         brief = Brief(
-            row["group_id"], row["question"], row["topic"], wanted, chosen, related, row["brand_free"]
+            row["group_id"],
+            row["question"],
+            row["topic"],
+            row["best_format"],
+            chosen,
+            related,
+            row["brand_free"],
+            facts,
         )
         name = f"{group_label(brief.group_id)} {brief.format}"
         try:
@@ -169,18 +180,45 @@ def write_drafts(ctx: RunContext, writer: Writer, products: list[Product]) -> St
             continue
         ready += 1
         types.add(lead)
-        open_formats.remove(brief.format)
+        used_facts.update(f.id for f in facts)
     return result
 
 
+def pick_facts(facts: list[HairFact], about: str, products: list[Product], used: set[str]) -> list[HairFact]:
+    """Three or four hair facts for one page. One an earlier page has is reused only to reach three.
+
+    A fact fits when its tags appear in the question and topic (counted double) or in the products' topics. The rosemary evidence
+    goes with any page about rosemary, even if another page has it, so no page talks about rosemary without it.
+    """
+    question = about.lower()
+    words = " ".join([question, *(f"{p.name} {p.type} {' '.join(p.topics)}" for p in products)]).lower()
+
+    def fit(f: HairFact) -> int:  # a tag in the question counts double
+        return sum(2 if tag in question else 1 for tag in f.tags if tag in words)
+
+    needed = [f for f in facts if "rosemary" in f.tags and "rosemary" in words]
+    fitting = sorted(
+        (f for f in facts if f not in needed and fit(f) > 0), key=lambda f: (-fit(f), facts.index(f))
+    )
+    fresh = [f for f in fitting if f.id not in used]
+    repeats = [f for f in fitting if f.id in used][: max(0, MIN_FACTS - len(needed) - len(fresh))]
+    return (needed + fresh + repeats)[:FACTS_PER_DRAFT] or facts[:FACTS_PER_DRAFT]
+
+
 def chosen_drafts(db: Db) -> list[dict[str, Any]]:
-    """The current draft of each format. The export and the dashboard both show these."""
+    """The drafts the latest runs picked, one per question, newest first. The export and the dashboard show these.
+
+    Formats can repeat: each draft uses the format its question was scored for.
+    """
     with db.connection() as conn:
         return conn.execute(
-            "SELECT DISTINCT ON (d.format) d.*, coalesce(d.question, g.question) AS question, "
-            "g.question AS asked_question FROM drafts d JOIN question_groups g ON g.id = d.group_id "
-            "WHERE d.status = 'ready' AND d.chosen_run_id IS NOT NULL "
-            "ORDER BY d.format, d.chosen_run_id DESC, d.id DESC"
+            "SELECT * FROM ("
+            "  SELECT DISTINCT ON (d.group_id) d.*, coalesce(d.question, g.question) AS question, "
+            "  g.question AS asked_question FROM drafts d JOIN question_groups g ON g.id = d.group_id "
+            "  WHERE d.status = 'ready' AND d.chosen_run_id IS NOT NULL "
+            "  ORDER BY d.group_id, d.chosen_run_id DESC, d.id DESC) latest "
+            "ORDER BY chosen_run_id DESC, id DESC LIMIT %s",
+            (WANTED,),
         ).fetchall()
 
 
@@ -192,15 +230,6 @@ def _opportunities(db: Db) -> list[dict[str, Any]]:
             "FROM opportunities o JOIN question_groups g ON g.id = o.group_id "
             "WHERE o.suitable AND o.run_id = (SELECT max(run_id) FROM opportunities) ORDER BY o.score DESC, o.group_id"
         ).fetchall()
-
-
-def _ready_format(db: Db, group_id: int) -> Format | None:
-    with db.connection() as conn:
-        row = conn.execute(
-            "SELECT format FROM drafts WHERE group_id = %s AND status = 'ready' ORDER BY created_at DESC LIMIT 1",
-            (group_id,),
-        ).fetchone()
-    return row["format"] if row else None
 
 
 def _related(db: Db, group_id: int, topic: str) -> list[str]:
@@ -285,7 +314,7 @@ def _write(
 
     With `start`, it corrects that version instead of writing a new one.
     """
-    prompt = build_prompt(brief, writer.facts)
+    prompt = build_prompt(brief, _facts(writer, brief))
     request = prompt
     history: list[list[str]] = []
     if start:
@@ -331,12 +360,17 @@ def build_prompt(brief: Brief, facts: list[HairFact]) -> str:
     )
 
 
+def _facts(writer: Writer, brief: Brief) -> list[HairFact]:
+    return brief.facts or writer.facts
+
+
 def code_checks(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
     text = f"{written.title}\n\n{written.body_md}"
     names = [n for p in brief.products for n in (p.name, p.short_name)]
     product_facts = [f for p in brief.products for f in [p.name, *p.facts]]
-    hair_facts = [f"{f.text} {f.source}" for f in writer.facts]
-    links = {p.url for p in brief.products} | {f.url for f in writer.facts}
+    facts = _facts(writer, brief)
+    hair_facts = [f"{f.text} {f.source}" for f in facts]
+    links = {p.url for p in brief.products} | {f.url for f in facts}
 
     problems = check_claims(text, [*names, brief.question])
     problems += check_numbers(text, product_facts + hair_facts)
@@ -344,6 +378,7 @@ def code_checks(writer: Writer, brief: Brief, written: Written) -> list[Problem]
     problems += check_breakage(text, product_facts)
     problems += check_flat_denials(text)
     problems += check_vague_shares(text)
+    problems += check_undercutting(written.body_md, [writer.own_brand, *(p.url for p in brief.products)])
     problems += check_links(text, links)
     problems += check_competitors(text, writer.detector, writer.own_brand)
     low, high = WORDS[brief.format]
@@ -362,7 +397,7 @@ def review(writer: Writer, brief: Brief, written: Written) -> list[Problem]:
     if problems := code_checks(writer, brief, written):
         return problems
     text = f"{written.title}\n\n{written.body_md}"
-    prompt = f"{build_prompt(brief, writer.facts)}\n\nDRAFT TO CHECK\n{text}"
+    prompt = f"{build_prompt(brief, _facts(writer, brief))}\n\nDRAFT TO CHECK\n{text}"
     verdict = writer.gemini.generate_model(writer.review_model, prompt, Review, system=REVIEW_PROMPT)
     if not verdict.answers_question:
         problems.append(Problem("opening", text[:80], "Answer the main question in the first two sentences."))

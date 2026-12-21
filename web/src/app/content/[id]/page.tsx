@@ -47,6 +47,16 @@ export default async function DraftPage({ params }: PageProps<"/content/[id]">) 
               </p>
             </div>
           </Panel>
+          <Panel title="Structured data">
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted-foreground">
+                {String(draft.json_ld["@type"])} JSON-LD for the page&apos;s head
+              </summary>
+              <pre className="mt-2 max-h-80 overflow-auto rounded-md bg-muted p-2 text-xs">
+                {JSON.stringify(draft.json_ld, null, 2)}
+              </pre>
+            </details>
+          </Panel>
           {problems.some((p) => p.length > 0) && (
             <Panel title="What the checks caught">
               <ul className="list-disc space-y-2 pl-4 text-sm text-muted-foreground">

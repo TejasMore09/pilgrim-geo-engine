@@ -114,6 +114,7 @@ class HairFact(Strict):
     text: str
     source: str
     url: str
+    tags: list[str] = []  # words that say which questions it helps with
 
 
 class HairFacts(Strict):

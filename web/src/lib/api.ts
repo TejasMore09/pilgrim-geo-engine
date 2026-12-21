@@ -50,6 +50,7 @@ export type DraftSummary = {
 export type Draft = DraftSummary & {
   body_md: string;
   model: string;
+  json_ld: Record<string, unknown>;
   checks: { versions?: number; problems_by_version?: string[][] };
 };
 

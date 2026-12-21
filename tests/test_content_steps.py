@@ -13,7 +13,7 @@ from geo.brands import every_brand, untracked_brands
 from geo.config import load_brands, load_buyer_questions, load_hair_facts, load_products
 from geo.db import Db
 from geo.llm import Gemini, QuotaExhaustedError
-from geo.pipeline.drafts import Review, Writer, Written, chosen_drafts, write_drafts
+from geo.pipeline.drafts import Review, Writer, Written, chosen_drafts, pick_facts, write_drafts
 from geo.pipeline.export import export
 from geo.pipeline.opportunities import Rating, Ratings, find_opportunities, is_medical, page_question
 from geo.pipeline.ranking import ranked_groups
@@ -182,6 +182,27 @@ def test_a_page_question_is_only_for_questions_naming_another_brand() -> None:
     assert page_question("Does bblunt shampoo work?", PAGE, detector, "Pilgrim") == PAGE
 
 
+def test_each_draft_uses_the_format_its_scoring_chose(db: Db, ctx: RunContext) -> None:
+    for question in TOPICS:
+        add_group(db, question, [1, 2, 3, 4, 5])
+    opportunities(ctx)
+    with db.connection() as conn:
+        conn.execute("UPDATE opportunities SET best_format = 'blog'")
+    assert draft(ctx, FakeGemini()).counts["drafts_new"] == 3
+    assert {d["format"] for d in chosen_drafts(db)} == {"blog"}
+
+
+def test_drafts_get_mostly_different_hair_facts() -> None:
+    facts, used = load_hair_facts().facts, set[str]()
+    picked = []
+    for about, kind in (("How can I stop hair fall?", "serum"), ("Which shampoo should I use?", "shampoo")):
+        chosen = pick_facts(facts, about, [p for p in PRODUCTS if p.type == kind][:1], used)
+        used |= {f.id for f in chosen}
+        picked.append({f.id for f in chosen})
+    assert all(1 <= len(p) <= 4 for p in picked)
+    assert len(picked[0] & picked[1]) <= 1
+
+
 def test_one_kind_of_product_gets_one_draft(db: Db, ctx: RunContext) -> None:
     for question in TOPICS:
         add_group(db, question, [1, 2, 3, 4, 5])
@@ -239,6 +260,10 @@ def test_export_is_the_same_on_rerun(db: Db, ctx: RunContext, tmp_path: Path) ->
     export(ctx, tmp_path, PRODUCTS, untracked_brands(load_brands()))
     assert {p.name: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == first
     assert len(list((tmp_path / "content").glob("*.md"))) == 3
+    assert all(
+        '<script type="application/ld+json">' in f.read_text(encoding="utf-8")
+        for f in (tmp_path / "content").glob("*.md")
+    )
     with db.connection() as conn:  # a draft no run has chosen stays out of the export and the dashboard
         conn.execute(
             "INSERT INTO drafts (group_id, format, inputs_hash, title, body_md, status, model) "

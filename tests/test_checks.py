@@ -11,6 +11,7 @@ from geo.checks import (
     check_links,
     check_numbers,
     check_properties,
+    check_undercutting,
     check_vague_shares,
 )
 from geo.config import load_brands
@@ -126,3 +127,30 @@ def test_untracked_brands_are_refused_in_drafts_too() -> None:
         p.text for p in check_competitors("Unlike Biotique shampoo, this one is mild.", detector, "Pilgrim")
     ] == ["Biotique"]
     assert check_competitors("I trekked across the Himalaya with this shampoo.", detector, "Pilgrim") == []
+
+
+OWN = ["Pilgrim", "https://discoverpilgrim.com/products/oil"]
+
+
+def test_negative_openings_and_denials_about_our_products_are_flagged() -> None:
+    assert check_undercutting("You cannot stop shedding completely. Here is what helps.", OWN)
+    body = "Gentle care helps. Use a wide comb.\n\nThe [oil](https://discoverpilgrim.com/products/oil) will not alter shedding."
+    assert check_undercutting(body, OWN)
+
+
+def test_limits_in_the_doctor_advice_and_unproven_evidence_pass() -> None:
+    body = (
+        "Gentle washing and conditioning help. Rosemary oil isn't proven, but it is popular.\n\n"
+        "Cosmetics cannot resolve health problems, so see a doctor for sudden hair fall."
+    )
+    assert check_undercutting(body, OWN) == []
+
+
+def test_positive_wording_from_the_facts_passes() -> None:
+    conditioner = ["Made to untangle and smooth hair so it is easier to comb, which helps reduce breakage"]
+    text = (
+        "It is made for weak, dry strands. It softens dry lengths. "
+        "The conditioner is designed to reduce breakage from combing."
+    )
+    assert check_claims(text, NAMES) == []
+    assert check_breakage(text, conditioner) == []

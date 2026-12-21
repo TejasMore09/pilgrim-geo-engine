@@ -54,6 +54,7 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 | 2026-12-21 | The API runs on Render, the dashboard on Vercel, the weekly job on GitHub Actions | One server doing everything; cron on Render | All free. Render's free plan has no cron jobs and sleeps, so the schedule lives in GitHub Actions, which also commits `output/`. The dashboard reads the API on every visit, so new results show without a redeploy. |
 | 2026-12-21 | A question about another brand's product becomes a brand-free page about that product type or ingredient, scored like any other | Skip it as "another brand's product" | "Is Mamaearth rosemary shampoo effective?" was asked 17 times: it shows people want a rosemary shampoo. The scoring model writes a question that names no brand ("What should you look for in a rosemary shampoo?"), and code refuses it if it names any brand. Drafts can't name 46 untracked brands either, listed in `config/brands.yaml`. |
 | 2026-12-21 | Each share-of-voice number shows a 95% Wilson interval, and untracked brands named in the same answers are counted | Show the bare count; track more brands | With 20 questions, Pilgrim's 5 of 20 on Gemini has a range of 11% to 47%, so a move of two or three questions is noise. The other-brands count, from stored answers with no new calls, showed brands we don't track named more than the tracked ones: L'Oreal in 46 and Biotique in 36 of 60 gpt-oss-120b answers. Both go in separate CSVs, so `share_of_voice.csv` keeps its columns. |
+| 2026-12-21 | Drafts use the format their scoring chose, get mostly different hair facts, describe Pilgrim products positively from their facts, and carry FAQPage or Article JSON-LD | One draft per format; every fact in every draft; state each product's limits | A review found all three drafts repeated the same advice, opened with what doesn't work, and used formats the scoring hadn't picked. Facts are tagged and shared out so each page gets 3 or 4. Code flags a denial in the opening or next to a Pilgrim product, and leaves the limits to the advice to see a doctor. |
 
 ## 4. Cases handled
 
@@ -141,6 +142,8 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 - **The test sets are small, and I tuned on them.** 25 of 26 comments and 29 of 29 question pairs are right, but
   the pairs include the mistakes I was fixing, so expect lower accuracy on new comments.
 - **YouTube only.** People who ask on Reddit, Quora or Instagram aren't counted.
+- **The drafting model's free daily quota is small.** On 21 December it stopped after 11 calls on the free key, with
+  one of three drafts rewritten. Google resets it at midnight Pacific time, 13:30 in India.
 - **Free-tier limits can change without notice.** Groq currently allows 100 requests and 200,000 tokens a day on
   this model. One full measurement with the search sample can use more tokens than that.
 
