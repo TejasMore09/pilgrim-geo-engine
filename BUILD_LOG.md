@@ -55,6 +55,28 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 | 2026-12-21 | A question about another brand's product becomes a brand-free page about that product type or ingredient, scored like any other | Skip it as "another brand's product" | "Is Mamaearth rosemary shampoo effective?" was asked 17 times: it shows people want a rosemary shampoo. The scoring model writes a question that names no brand ("What should you look for in a rosemary shampoo?"), and code refuses it if it names any brand. Drafts can't name 46 untracked brands either, listed in `config/brands.yaml`. |
 | 2026-12-21 | Each share-of-voice number shows a 95% Wilson interval, and untracked brands named in the same answers are counted | Show the bare count; track more brands | With 20 questions, Pilgrim's 5 of 20 on Gemini has a range of 11% to 47%, so a move of two or three questions is noise. The other-brands count, from stored answers with no new calls, showed brands we don't track named more than the tracked ones: L'Oreal in 46 and Biotique in 36 of 60 gpt-oss-120b answers. Both go in separate CSVs, so `share_of_voice.csv` keeps its columns. |
 | 2026-12-21 | Drafts use the format their scoring chose, get mostly different hair facts, describe Pilgrim products positively from their facts, and carry FAQPage or Article JSON-LD | One draft per format; every fact in every draft; state each product's limits | A review found all three drafts repeated the same advice, opened with what doesn't work, and used formats the scoring hadn't picked. Facts are tagged and shared out so each page gets 3 or 4. Code flags a denial in the opening or next to a Pilgrim product, and leaves the limits to the advice to see a doctor. |
+| 2026-12-21 | A saved draft is rechecked against today's code checks at every export; one that fails is held back from `output/content/` and shown as "Needs rewrite" with the reason | Keep publishing it until the next rewrite | A check added later (negative openings) caught an older draft. A file that fails today's rules shouldn't sit in the output for a week. The checks are code only, so this costs no calls. |
+
+### Why these YouTube searches
+
+Each search runs twice a week, by relevance and by newest upload, and takes the top 10 videos each time.
+
+| Search | Why it's there |
+|---|---|
+| hair fall solution | The broadest English phrasing. It catches people who don't know yet what product they want. |
+| hair fall control shampoo india | Shampoo is the product most people try first, and Pilgrim sells two anti-hair-fall shampoos. |
+| hair growth serum review india | Review videos are where people ask "which is better", and Pilgrim's Redensyl serum competes there. |
+| redensyl serum review | Redensyl is the ingredient Pilgrim leads with, so questions about it are closest to a buying decision. |
+| rosemary oil for hair growth | Rosemary is Pilgrim's second range and the most talked-about home ingredient. |
+| rosemary water hair fall results | Results videos are where people ask "does it work" and "how long". |
+| hair thinning women india | To reach women's questions that general hair-fall videos may miss, such as thinning after childbirth. |
+| hair fall routine for men india | To reach men's routine questions, since men are part of Pilgrim's market. |
+| baal jhadna kaise roke, hair fall kaise roke | Hinglish phrasings. Many Indian viewers search and comment this way. |
+| baal badhane ka tarika | Hinglish for "how to grow hair": the growth side of the topic. |
+| बाल झड़ना कैसे रोके | The same question in Devanagari, which finds a different set of Hindi videos. |
+
+The list is my judgement. It wasn't tested against other searches, and the dashboard can only show questions from the
+videos these searches find.
 
 ## 4. Cases handled
 
@@ -120,6 +142,20 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 
 ## 6. What's missing or fragile
 
+- **The share-of-voice trend may not move when Pilgrim publishes.** Both models answer from what they learned in
+  training ("ungrounded"). A page published this week won't change their answers until the models are retrained,
+  which can take months and isn't in Pilgrim's control. So the weekly line mainly shows how the models see the brands
+  today, and it's a baseline rather than a way to measure content. Assistants that search the web (ChatGPT search,
+  Gemini with Google, Perplexity) can pick up a new page within days. Next step: make a search-enabled series the
+  main trend, with the same 20 questions, and keep the ungrounded series as the baseline. This needs Groq token
+  budget. A search call uses about 6,200 tokens against about 700 for a plain one, so 20 questions × 3 repeats with
+  search is about 370,000 tokens, nearly double Groq's free 200,000 a day. It would need a paid tier, a run split
+  over two days, or one repeat per question with wider error bars.
+- **The comment sample leans towards smaller and newer videos.** Each video gives at most one page of comments, the
+  100 newest. A video with 5,000 comments counts the same as one with 100, so its questions are under-counted, and
+  older comments on busy videos are never read. This was done on purpose, so a few viral videos can't crowd out
+  the rest. But mention counts compare questions inside this sample and aren't shares of all hair-fall questions in
+  India. YouTube's own search ranking also decides which videos are in the sample at all.
 - **YouTube derived-metrics amendment (compliance).** YouTube's policies restrict aggregating API data and
   creating derived metrics, and offer an amendment that has to be accepted by form. I haven't submitted it
   for this prototype. It should be settled before any real use. Already in place: no usernames stored and
@@ -166,3 +202,32 @@ Measured on 20 December 2026 (UTC). This is a build day with several rebuilds, s
 | Groq gpt-oss-120b | 80 | 243,910 |
 | YouTube search | 24 | |
 | YouTube comments | 149 | |
+
+**A normal week (estimate).** After the first run, a week only reads new comments and rewrites drafts whose inputs
+changed. These figures come from the counts above and the stored data: 428 comments were posted in the last 7 days
+on the videos already tracked, and about a quarter of comments become questions.
+
+| Step | Calls a week | Tokens a week |
+|---|---|---|
+| Share of voice, Gemini flash-lite (20 × 3) | 60 | about 45,000 |
+| Share of voice, Groq gpt-oss-120b (20 × 3, plus 20 with search) | 80 | 170,000 to 245,000 |
+| Extract, Gemini flash-lite (about 500 new comments, 40 a call) | 10 to 15 | about 40,000 |
+| Group, embeddings and the close-call judge | 5 to 10 | about 15,000 |
+| Opportunities (one rating call, one embedding call) | 2 | about 10,000 |
+| Drafts, gemini-3.8-flash | 0 if nothing changed, up to about 12 | 0 to 75,000 |
+| YouTube | 24 searches, about 150 comment pages, about 80 refresh calls every third week | |
+
+That is about **₹0 a week** on free tiers. Two limits are close:
+- Groq's 200,000 tokens a day. On a heavy week the search sample can stop before all 20 questions.
+- The drafting model's small free daily quota. If all three drafts need rewriting, they may finish the next day.
+
+On paid keys, the Gemini part would be roughly ₹3 to ₹5 a week, scaled from the ₹14 for about 780,000 tokens on the
+build day. Neon, Render, Vercel and GitHub Actions stay on free plans.
+
+## 8. How the work was done
+
+The AI (Claude Code) wrote the code, the tests and most of this log. I reviewed each step and ran every git command
+myself: the AI never ran `git add`, `git commit` or `git push`. After each step it gave me a one-line summary and the
+exact commands, with specific paths rather than `git add .`, so `.env` and `.private/` could never be included. I
+checked `git status` before each commit. Sometimes I committed several finished steps together, so a commit can hold
+more than one step. Where I overruled or corrected the AI, it's in section 5.
