@@ -4,7 +4,8 @@ Score = 40% demand + 30% relevance + 30% AI gap.
 - demand: recent mentions, on a log scale so one huge topic doesn't flatten the rest
 - relevance: how well an approved Pilgrim product fits the question (judged by an LLM, 0 to 3)
 - AI gap: how often AI answers to the closest buyer questions name a competitor but not Pilgrim
-Only the top recurring questions are scored. Medical ones are left out: they are never turned into content.
+A question about another brand's product becomes a brand-free page about that product type or ingredient,
+scored like any other. Only the top recurring questions are scored. Medical ones are left out: they are never turned into content.
 """
 
 from __future__ import annotations
@@ -16,8 +17,9 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel
 
+from geo.brands import BrandDetector, every_brand
 from geo.checks import check_claims
-from geo.config import BuyerQuestions, Product
+from geo.config import BrandConfig, BuyerQuestions, Product
 from geo.db import Db
 from geo.llm import Gemini
 from geo.pipeline.group import unit
@@ -36,7 +38,11 @@ For each numbered question give:
 - relevance: 3 = one of the products below is a direct answer; 2 = a product is a useful part of the answer;
   1 = loosely related; 0 = not related.
 - suitable: false if answering it well needs medical advice (medicines, conditions, regrowing hair, bald
-  patches), if it's about another brand's product or a person in a video, or if it's too vague to answer.
+  patches), if it's about a person in a video, or if it's too vague to answer. A question about another brand's
+  product is suitable when a product below is of the same type or has the same key ingredient.
+- page_question: only for a question that names a brand other than Pilgrim. The same need, asked about the product
+  type or ingredient and naming no brand at all, e.g. "What should you look for in a rosemary shampoo?". Use
+  best_format "comparison" for these. Empty for every other question.
 - product_ids: up to 2 products that fit, best first. Empty if none.
 - best_format: "faq" for quick practical questions, "blog" for questions that need explaining,
   "comparison" for choosing between ingredients or product types.
@@ -53,6 +59,7 @@ class Rating(BaseModel):
     product_ids: list[str]
     best_format: Literal["faq", "blog", "comparison"]
     reason: str
+    page_question: str = ""
 
 
 class Ratings(BaseModel):
@@ -66,14 +73,21 @@ def find_opportunities(
     embed_model: str,
     products: list[Product],
     buyer_questions: BuyerQuestions,
-    own_brand: str,
+    brands: BrandConfig,
 ) -> StepResult:
     groups = [g for g in content_groups(ctx.db) if g.mentions >= MIN_MENTIONS]
     if not groups:
         return StepResult(counts={"opportunities": 0}, skipped=True)
 
     ratings = _rate(gemini, model, groups, products)
-    gaps = _ai_gaps(ctx.db, gemini, embed_model, groups, buyer_questions, own_brand)
+    detector = every_brand(brands)
+    pages = {
+        g.id: page_question(g.question, ratings[g.id].page_question, detector, brands.own_brand)
+        for g in groups
+        if g.id in ratings
+    }
+    texts = {g.id: pages.get(g.id) or g.question for g in groups}
+    gaps = _ai_gaps(ctx.db, gemini, embed_model, groups, texts, buyer_questions, brands.own_brand)
     known = {p.id for p in products}
     top = max(g.weight for g in groups)
     suitable_count = 0
@@ -91,14 +105,23 @@ def find_opportunities(
                 + WEIGHTS["ai_gap"] * gaps.get(g.id, 0.0)
             )
             product_ids = [p for p in rating.product_ids if p in known][:2]
+            page = pages[g.id]
+            names_brand = _names_other_brand(g.question, detector, brands.own_brand)
             suitable = (
-                rating.suitable and bool(product_ids) and relevance > 0.5 and not is_medical(g.question)
+                rating.suitable
+                and bool(product_ids)
+                and relevance > 0.5
+                and not is_medical(g.question)
+                and (page is not None or not names_brand)
             )
             suitable_count += suitable
             reason = checked_reason(rating.reason[:300], g.question, products)
+            if names_brand and page is None:
+                reason = "Names another brand, and no brand-free page question was found."
             conn.execute(
                 "INSERT INTO opportunities (run_id, group_id, demand, relevance, ai_gap, score, suitable, "
-                "reason, product_ids, best_format) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "reason, product_ids, best_format, page_question) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     ctx.run_id,
                     g.id,
@@ -109,13 +132,28 @@ def find_opportunities(
                     suitable,
                     reason,
                     product_ids,
-                    rating.best_format,
+                    "comparison" if page else rating.best_format,
+                    page,
                 ),
             )
     return StepResult(
         counts={"opportunities": len(ratings), "suitable": suitable_count},
         errors=[] if gaps else ["No share of voice yet, so the AI gap is counted as 0"],
     )
+
+
+def page_question(question: str, suggested: str, detector: BrandDetector, own_brand: str) -> str | None:
+    """For a question that names another brand: the brand-free question the page answers. None if unusable."""
+    suggested = " ".join(suggested.split())
+    if not _names_other_brand(question, detector, own_brand) or len(suggested) < 10:
+        return None
+    if detector.find(suggested):  # not even our own name: the page is about the product type
+        return None
+    return suggested
+
+
+def _names_other_brand(text: str, detector: BrandDetector, own_brand: str) -> bool:
+    return any(m.brand != own_brand for m in detector.find(text))
 
 
 def checked_reason(reason: str, question: str, products: list[Product]) -> str:
@@ -140,6 +178,7 @@ def _ai_gaps(
     gemini: Gemini,
     embed_model: str,
     groups: list[RankedGroup],
+    texts: dict[int, str],
     buyer_questions: BuyerQuestions,
     own_brand: str,
 ) -> dict[int, float]:
@@ -164,7 +203,7 @@ def _ai_gaps(
     asked = [q for q in buyer_questions.questions if q.id in gap]
     if not asked:
         return {}
-    vectors = unit(gemini.embed(embed_model, [q.text for q in asked] + [g.question for g in groups]))
+    vectors = unit(gemini.embed(embed_model, [q.text for q in asked] + [texts[g.id] for g in groups]))
     similarity = vectors[len(asked) :] @ vectors[: len(asked)].T
     values = np.array([gap[q.id] for q in asked])
     return {

@@ -6,7 +6,7 @@ import logging
 from functools import partial
 
 from geo import config
-from geo.brands import BrandDetector
+from geo.brands import BrandDetector, every_brand
 from geo.db import Db
 from geo.llm import Gemini, Groq
 from geo.pipeline import share_of_voice as sov
@@ -110,7 +110,7 @@ def opportunities(ctx: RunContext) -> StepResult:
         settings.embed_model,
         config.load_products().approved,
         config.load_buyer_questions(),
-        config.load_brands().own_brand,
+        config.load_brands(),
     )
 
 
@@ -123,7 +123,7 @@ def drafts(ctx: RunContext) -> StepResult:
         draft_model=settings.draft_model,
         review_model=settings.extract_model,
         facts=config.load_hair_facts().facts,
-        detector=BrandDetector(brands),
+        detector=every_brand(brands),  # drafts name no other brand, tracked or not
         own_brand=brands.own_brand,
     )
     return write_drafts(ctx, writer, config.load_products().approved)

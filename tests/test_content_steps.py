@@ -9,13 +9,13 @@ from typing import Any, cast
 import pytest
 from pydantic import BaseModel
 
-from geo.brands import BrandDetector
+from geo.brands import every_brand
 from geo.config import load_brands, load_buyer_questions, load_hair_facts, load_products
 from geo.db import Db
 from geo.llm import Gemini, QuotaExhaustedError
 from geo.pipeline.drafts import Review, Writer, Written, chosen_drafts, write_drafts
 from geo.pipeline.export import export
-from geo.pipeline.opportunities import Rating, Ratings, find_opportunities, is_medical
+from geo.pipeline.opportunities import Rating, Ratings, find_opportunities, is_medical, page_question
 from geo.pipeline.ranking import ranked_groups
 from geo.pipeline.runs import RunContext, StepResult, start_run
 
@@ -32,10 +32,12 @@ TOPICS = {
 
 
 class FakeGemini:
-    def __init__(self, bodies: list[str] | None = None, quota: bool = False) -> None:
+    def __init__(self, bodies: list[str] | None = None, quota: bool = False, page: str = "") -> None:
         self.bodies = bodies or []
         self.quota = quota
+        self.page = page
         self.written = 0
+        self.prompts: list[str] = []
 
     def generate_model(self, model: str, prompt: str, output: type[BaseModel], **_: Any) -> Any:
         if output is Ratings:
@@ -49,6 +51,7 @@ class FakeGemini:
                         product_ids=[[SHAMPOO, *OTHERS][n % 3].id, "made-up"],
                         best_format=formats[n % 3],
                         reason="Fits.",
+                        page_question=self.page,
                     )
                     for n in range(len(prompt.splitlines()))
                 ]
@@ -58,6 +61,7 @@ class FakeGemini:
         if self.quota:
             raise QuotaExhaustedError("daily limit")
         self.written += 1
+        self.prompts.append(prompt)
         link = re.findall(r"^Link: (\S+)", prompt, flags=re.MULTILINE)[0]
         body = self.bodies.pop(0) if self.bodies else GOOD.replace(SHAMPOO.url, link)
         return Written(title="A title", body_md=body)
@@ -98,13 +102,13 @@ def add_group(db: Db, question: str, ages: list[int], available: bool = True, vi
     return int(row["id"])
 
 
-def opportunities(ctx: RunContext) -> StepResult:
-    gemini = cast(Gemini, FakeGemini())
-    return find_opportunities(ctx, gemini, "m", "e", PRODUCTS, load_buyer_questions(), "Pilgrim")
+def opportunities(ctx: RunContext, page: str = "") -> StepResult:
+    gemini = cast(Gemini, FakeGemini(page=page))
+    return find_opportunities(ctx, gemini, "m", "e", PRODUCTS, load_buyer_questions(), load_brands())
 
 
 def draft(ctx: RunContext, gemini: FakeGemini) -> StepResult:
-    detector = BrandDetector(load_brands())
+    detector = every_brand(load_brands())
     writer = Writer(cast(Gemini, gemini), "m", "r", load_hair_facts().facts, detector, "Pilgrim")
     return write_drafts(ctx, writer, PRODUCTS)
 
@@ -142,6 +146,40 @@ def test_three_drafts_in_three_formats_and_a_rerun_writes_nothing_new(db: Db, ct
     with db.connection() as conn:
         formats = {r["format"] for r in conn.execute("SELECT format FROM drafts")}
     assert formats == {"faq", "blog", "comparison"}
+
+
+PAGE = "What should you look for in a rosemary shampoo?"
+
+
+def test_another_brands_product_becomes_a_brand_free_page(db: Db, ctx: RunContext) -> None:
+    add_group(db, "Is Mamaearth rosemary shampoo effective?", [1, 2, 3, 4, 5])
+    assert opportunities(ctx, page=PAGE).counts == {"opportunities": 1, "suitable": 1}
+    gemini = FakeGemini()
+    assert draft(ctx, gemini).counts["drafts_new"] == 1
+    assert "name no brand except Pilgrim: " + PAGE in gemini.prompts[0]
+    assert "Mamaearth" not in gemini.prompts[0]
+    [chosen] = chosen_drafts(db)
+    assert (chosen["question"], chosen["asked_question"], chosen["format"]) == (
+        PAGE,
+        "Is Mamaearth rosemary shampoo effective?",
+        "comparison",
+    )
+
+
+@pytest.mark.parametrize("page", ["", "Is Mamaearth or Pilgrim shampoo better?", "Is Biotique shampoo good?"])
+def test_another_brands_product_without_a_clean_page_is_skipped(db: Db, ctx: RunContext, page: str) -> None:
+    add_group(db, "Is Mamaearth rosemary shampoo effective?", [1, 2, 3, 4, 5])
+    assert opportunities(ctx, page=page).counts == {"opportunities": 1, "suitable": 0}
+    with db.connection() as conn:
+        row = conn.execute("SELECT reason, page_question FROM opportunities").fetchone()
+    assert row is not None and row["page_question"] is None and "another brand" in row["reason"]
+
+
+def test_a_page_question_is_only_for_questions_naming_another_brand() -> None:
+    detector = every_brand(load_brands())
+    assert page_question("Which shampoo suits hair fall?", PAGE, detector, "Pilgrim") is None
+    assert page_question("Is Pilgrim rosemary shampoo good?", PAGE, detector, "Pilgrim") is None
+    assert page_question("Does bblunt shampoo work?", PAGE, detector, "Pilgrim") == PAGE
 
 
 def test_one_kind_of_product_gets_one_draft(db: Db, ctx: RunContext) -> None:

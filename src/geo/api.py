@@ -83,6 +83,7 @@ class Opportunity(BaseModel):
     reason: str
     best_format: str
     product_ids: list[str]
+    page_question: str | None = None  # the brand-free question the page answers
     draft_id: int | None
 
 

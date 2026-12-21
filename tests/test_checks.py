@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from geo.brands import BrandDetector
+from geo.brands import BrandDetector, every_brand
 from geo.checks import (
     check_breakage,
     check_claims,
@@ -118,3 +118,11 @@ def test_less_breakage_needs_a_product_fact() -> None:
 
 def test_scalp_type_needs_a_product_fact() -> None:
     assert check_properties("Suits delicate scalps.", ["Listed as suitable for all hair types"])
+
+
+def test_untracked_brands_are_refused_in_drafts_too() -> None:
+    detector = every_brand(load_brands())
+    assert [
+        p.text for p in check_competitors("Unlike Biotique shampoo, this one is mild.", detector, "Pilgrim")
+    ] == ["Biotique"]
+    assert check_competitors("I trekked across the Himalaya with this shampoo.", detector, "Pilgrim") == []

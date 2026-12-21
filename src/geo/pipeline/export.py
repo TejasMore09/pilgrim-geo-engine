@@ -115,7 +115,8 @@ def write_content(db: Db, folder: Path, products: list[Product]) -> int:
             {
                 "title": d["title"],
                 "format": d["format"],
-                "question": g.question,
+                "question": d["question"],
+                **({"asked_as": g.question} if d["question"] != g.question else {}),
                 "group_id": group_label(g.id),
                 "mentions": g.mentions,
                 "latest_mention": g.latest.date().isoformat(),
@@ -134,7 +135,7 @@ def write_content(db: Db, folder: Path, products: list[Product]) -> int:
             f"---\n\n## Where people asked this\n\n"
             f"For the brand team, not for publishing. {g.mentions} comments asked this. The latest:\n\n{threads}\n"
         )
-        path = folder / f"{d['format']}-{slug(g.question)}.md"
+        path = folder / f"{d['format']}-{slug(d['question'])}.md"
         path.write_text(text, encoding="utf-8", newline="\n")
     return len(drafts)
 

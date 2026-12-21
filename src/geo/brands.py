@@ -30,10 +30,11 @@ def _words(phrases: list[str], flags: int = re.IGNORECASE) -> re.Pattern[str] | 
 
 
 class BrandDetector:
-    def __init__(self, config: BrandConfig) -> None:
-        self._brands = config.brands
-        self._clear = {b.name: _words(b.aliases) for b in config.brands}
-        self._ambiguous = {b.name: _words(b.ambiguous, flags=0) for b in config.brands}
+    def __init__(self, config: BrandConfig, brands: list[Brand] | None = None) -> None:
+        """Looks for the tracked brands, or for `brands` if given."""
+        self._brands = config.brands if brands is None else brands
+        self._clear = {b.name: _words(b.aliases) for b in self._brands}
+        self._ambiguous = {b.name: _words(b.ambiguous, flags=0) for b in self._brands}
         # Plurals count as context too: "shampoos", "oils".
         self._product = re.compile(
             rf"(?<![\w])(?:{'|'.join(re.escape(w) for w in config.product_words)})s?(?![\w])", re.IGNORECASE
@@ -80,6 +81,11 @@ class BrandDetector:
         return any(
             pattern.search(nearby) for name, pattern in self._clear.items() if pattern and name != brand.name
         )
+
+
+def every_brand(config: BrandConfig) -> BrandDetector:
+    """Tracked and untracked brands: for checking that content names no other brand."""
+    return BrandDetector(config, config.brands + config.other_brands)
 
 
 def _same_block(text: str, last: bool) -> str:

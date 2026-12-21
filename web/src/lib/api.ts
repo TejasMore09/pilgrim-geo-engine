@@ -33,6 +33,7 @@ export type Opportunity = {
   reason: string;
   best_format: string;
   product_ids: string[];
+  page_question: string | null;
   draft_id: number | null;
 };
 

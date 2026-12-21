@@ -116,6 +116,7 @@ class Brief:
     format: Format
     products: list[Product]
     related: list[str]
+    brand_free: bool = False  # people asked about another brand's product; the page covers the product type
 
 
 @dataclass(frozen=True)
@@ -148,7 +149,9 @@ def write_drafts(ctx: RunContext, writer: Writer, products: list[Product]) -> St
             wanted = open_formats[0]
         tried += 1
         related = _related(ctx.db, row["group_id"], row["topic"])
-        brief = Brief(row["group_id"], row["question"], row["topic"], wanted, chosen, related)
+        brief = Brief(
+            row["group_id"], row["question"], row["topic"], wanted, chosen, related, row["brand_free"]
+        )
         name = f"{group_label(brief.group_id)} {brief.format}"
         try:
             status = _draft(ctx, writer, brief, products)
@@ -174,7 +177,8 @@ def chosen_drafts(db: Db) -> list[dict[str, Any]]:
     """The current draft of each format. The export and the dashboard both show these."""
     with db.connection() as conn:
         return conn.execute(
-            "SELECT DISTINCT ON (d.format) d.*, g.question FROM drafts d JOIN question_groups g ON g.id = d.group_id "
+            "SELECT DISTINCT ON (d.format) d.*, coalesce(d.question, g.question) AS question, "
+            "g.question AS asked_question FROM drafts d JOIN question_groups g ON g.id = d.group_id "
             "WHERE d.status = 'ready' AND d.chosen_run_id IS NOT NULL "
             "ORDER BY d.format, d.chosen_run_id DESC, d.id DESC"
         ).fetchall()
@@ -183,7 +187,8 @@ def chosen_drafts(db: Db) -> list[dict[str, Any]]:
 def _opportunities(db: Db) -> list[dict[str, Any]]:
     with db.connection() as conn:
         return conn.execute(
-            "SELECT o.group_id, g.question, g.topic, o.best_format, o.product_ids "
+            "SELECT o.group_id, coalesce(o.page_question, g.question) AS question, "
+            "o.page_question IS NOT NULL AS brand_free, g.topic, o.best_format, o.product_ids "
             "FROM opportunities o JOIN question_groups g ON g.id = o.group_id "
             "WHERE o.suitable AND o.run_id = (SELECT max(run_id) FROM opportunities) ORDER BY o.score DESC, o.group_id"
         ).fetchall()
@@ -249,7 +254,7 @@ def _draft(
     with ctx.db.connection() as conn:
         conn.execute(
             "INSERT INTO drafts (group_id, format, inputs_hash, title, body_md, status, checks, model, run_id, "
-            "chosen_run_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (group_id, format, inputs_hash) DO UPDATE "
+            "chosen_run_id, question) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (group_id, format, inputs_hash) DO UPDATE "
             "SET title = excluded.title, body_md = excluded.body_md, status = excluded.status, "
             "checks = excluded.checks, model = excluded.model, run_id = excluded.run_id, "
             "chosen_run_id = excluded.chosen_run_id, created_at = now()",
@@ -264,6 +269,7 @@ def _draft(
                 writer.draft_model,
                 ctx.run_id,
                 ctx.run_id if status == "ready" else None,
+                brief.question,
             ),
         )
     log.info(
@@ -312,8 +318,14 @@ def build_prompt(brief: Brief, facts: list[HairFact]) -> str:
     )
     hair = "\n".join(f"- {f.text} [{f.source}]({f.url})" for f in facts)
     related = "\n".join(f"- {q}" for q in brief.related) or "- none"
+    asked = (
+        "Main question. People asked it about another brand's product, so answer it for the product type or "
+        "ingredient, and name no brand except Pilgrim"
+        if brief.brand_free
+        else "Main question, asked by real people"
+    )
     return (
-        f"Main question, asked by real people: {brief.question}\n\n{SHAPES[brief.format]}\n\n"
+        f"{asked}: {brief.question}\n\n{SHAPES[brief.format]}\n\n"
         f"Product facts\n{products}\n\nSourced hair facts (use only the ones that help)\n{hair}\n\n"
         f"Related questions people asked\n{related}"
     )

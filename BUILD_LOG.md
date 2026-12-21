@@ -52,6 +52,7 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 | 2026-12-21 | A question counts as recurring only if it was asked under at least 2 videos. Medical questions get their own list | Count every group; score medical questions and mark them unsuitable | A review found the top list mixed in questions about one video and about medicines. A question under one video is often a reply to that video. Medical questions are real demand but not for a cosmetics brand, so they are in `output/questions_medical.csv` and their own dashboard section, and are never scored. |
 | 2026-12-20 | Drafts can use only approved product facts and nine sourced hair facts (`config/hair_facts.yaml`) | Let the model use what it knows | Every number, link and product property in a draft is checked against those files by code. |
 | 2026-12-21 | The API runs on Render, the dashboard on Vercel, the weekly job on GitHub Actions | One server doing everything; cron on Render | All free. Render's free plan has no cron jobs and sleeps, so the schedule lives in GitHub Actions, which also commits `output/`. The dashboard reads the API on every visit, so new results show without a redeploy. |
+| 2026-12-21 | A question about another brand's product becomes a brand-free page about that product type or ingredient, scored like any other | Skip it as "another brand's product" | "Is Mamaearth rosemary shampoo effective?" was asked 17 times: it shows people want a rosemary shampoo. The scoring model writes a question that names no brand ("What should you look for in a rosemary shampoo?"), and code refuses it if it names any brand. Drafts can't name 46 untracked brands either, listed in `config/brands.yaml`. |
 
 ## 4. Cases handled
 
@@ -70,6 +71,8 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 - **Hindi and Hinglish comments** are read and turned into English questions.
 - **A new group that repeats an old one** joins it when it gets its title, so the old id survives.
 - **Medical questions** (minoxidil, pregnancy, thyroid, vitamins) are listed apart and never scored or drafted.
+- **A question that names another brand** is answered as a page about the product type. If no brand-free
+  question can be written, it's skipped and says why.
 - **A question asked under only one video** isn't counted as recurring, so it can't reach the top 30.
 - **Unsafe drafts:** rewritten up to twice with the problems listed. If one still fails it's marked blocked
   and not exported.

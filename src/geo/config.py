@@ -33,12 +33,14 @@ class BrandConfig(Strict):
     own_brand: str
     brands: list[Brand] = Field(min_length=1)
     product_words: list[str]
+    other_brands: list[Brand] = []  # not tracked in share of voice, but never named in drafts
 
     @model_validator(mode="after")
     def _check(self) -> Self:
         names = [b.name for b in self.brands]
+        names += [b.name for b in self.other_brands]
         if len(set(names)) != len(names):
-            raise ValueError("brand names must be unique")
+            raise ValueError("brand names must be unique, across brands and other_brands")
         if self.own_brand not in names:
             raise ValueError(f"own_brand '{self.own_brand}' is not in the brand list")
         return self

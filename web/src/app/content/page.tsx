@@ -46,7 +46,8 @@ export default async function Content() {
       <h2 className="mt-10 text-lg font-medium">What to write next</h2>
       <p className="mt-1 mb-4 max-w-3xl text-sm text-muted-foreground">
         Score: 40% demand, 30% fit with a Pilgrim product, 30% AI gap. The AI gap is how often AI answers to the closest
-        buyer questions name a competitor but not Pilgrim. Medical questions are never suggested.
+        buyer questions name a competitor but not Pilgrim. Medical questions are never suggested. A question about
+        another brand&apos;s product becomes a page about that product type that names no brand.
       </p>
       {opportunities.length === 0 ? (
         <Empty>Nothing scored yet.</Empty>
@@ -70,6 +71,9 @@ export default async function Content() {
                     <Link href={`/questions/${o.group_id}`} className="font-medium hover:underline">
                       {o.question}
                     </Link>
+                    {o.page_question && (
+                      <span className="mt-1 block text-sm text-muted-foreground">Page: {o.page_question}</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{pct(o.score)}</TableCell>
                   <TableCell className="text-right tabular-nums">{pct(o.demand)}</TableCell>

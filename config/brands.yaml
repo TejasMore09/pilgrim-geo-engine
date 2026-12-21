@@ -46,3 +46,53 @@ brands:
 product_words:
   [shampoo, conditioner, serum, oil, mask, hair, scalp, redensyl, anagain, rosemary, onion, biotin,
    keratin, sulfate-free, sulphate-free, brand, brands, range, ml, spray, tonic]
+
+# Brands we don't track in share of voice. Questions that name them become brand-free pages, drafts must
+# never name them, and the dashboard counts how often AI answers name them. Same fields as above.
+other_brands:
+  - { name: Anveya, aliases: [anveya] }
+  - { name: Arata, aliases: [arata] }
+  - { name: Bajaj Almond Drops, aliases: ["bajaj almond"] }
+  - { name: Bare Anatomy, aliases: ["bare anatomy", bareanatomy] }
+  - { name: bblunt, aliases: [bblunt, "b blunt"] }
+  - { name: Beardo, aliases: [beardo] }
+  - { name: Biotique, aliases: [biotique] }
+  - { name: Bontress, aliases: [bontress] }
+  - { name: Brillare, aliases: [brillare] }
+  - { name: Clinic Plus, aliases: ["clinic plus"] }
+  - { name: Dabur, aliases: [dabur] }
+  - { name: Dove, ambiguous: [Dove, DOVE] }
+  - { name: Forest Essentials, aliases: ["forest essentials"] }
+  - { name: Garnier, aliases: [garnier] }
+  - { name: Head & Shoulders, aliases: ["head & shoulders", "head and shoulders", "head n shoulders"] }
+  - { name: Himalaya, aliases: ["himalaya wellness", "himalaya herbals"], ambiguous: [Himalaya, HIMALAYA], not_before: [the, in, across, trek] }
+  - { name: Indulekha, aliases: [indulekha] }
+  - { name: Jovees, aliases: [jovees] }
+  - { name: Juicy Chemistry, aliases: ["juicy chemistry"] }
+  - { name: Kama Ayurveda, aliases: ["kama ayurveda"] }
+  - { name: Kerastase, aliases: [kerastase, "kérastase"] }
+  - { name: Kesh King, aliases: ["kesh king", keshking] }
+  - { name: Khadi, aliases: ["khadi natural", "khadi essentials"], ambiguous: [Khadi, KHADI] }
+  - { name: L'Oreal, aliases: ["l'oreal", "l'oréal", "l’oreal", "l’oréal", loreal] }
+  - { name: Livon, aliases: [livon] }
+  - { name: Man Matters, aliases: ["man matters"] }
+  - { name: Matrix, ambiguous: [Matrix, MATRIX] }
+  - { name: mCaffeine, aliases: [mcaffeine] }
+  - { name: Neutrogena, aliases: [neutrogena] }
+  - { name: Nykaa, aliases: [nykaa] }
+  - { name: Pantene, aliases: [pantene] }
+  - { name: Parachute, aliases: ["parachute advansed"], ambiguous: [Parachute, PARACHUTE] }
+  - { name: Patanjali, aliases: [patanjali] }
+  - { name: Planet Ayurveda, aliases: ["planet ayurveda"] }
+  - { name: Refollium, aliases: [refollium] }
+  - { name: Schwarzkopf, aliases: [schwarzkopf] }
+  - { name: Sebamed, aliases: [sebamed] }
+  - { name: Soulflower, aliases: [soulflower] }
+  - { name: St.Botanica, aliases: ["st.botanica", "st. botanica", "st botanica"] }
+  - { name: Streax, aliases: [streax] }
+  - { name: Sunsilk, aliases: [sunsilk] }
+  - { name: Traya, aliases: [traya] }
+  - { name: Tresemme, aliases: [tresemme, "tresemmé"] }
+  - { name: Ustraa, aliases: [ustraa] }
+  - { name: Vedix, aliases: [vedix] }
+  - { name: Wishcare, aliases: [wishcare, "wish care"] }
