@@ -37,15 +37,32 @@ _NEVER: list[tuple[str, str, str]] = [
     ("promised timeline", r"\b(results?|difference|improvement|change)\b[^.?!\n]{0,40}\b(in|within|after)\s+(\d+|a few|two|three|four|six)\s+(days?|weeks?|months?)\b", "Don't promise when results appear."),
 ]  # fmt: skip
 
-# Not allowed as a statement. Fine in a question, and in a sentence that says it can't be promised.
+# Not allowed as a statement. Fine in a question, and when the same clause truly denies it
+# ("can't promise less hair fall", "is not proven to reduce shedding").
+_HAIR_FALL = r"(hair ?fall|hair loss|shedding|thinning|falling hair|hairs? falling|fall)"
 _OUTCOME = [
-    r"\b(stop|prevent|reverse|end|eliminate|reduce|control|fight|combat|curb|minimi[sz]e|tackle|lower|decrease)(s|es|ed|ing|ting|ping)?\b"
-    r"[^.?!\n]{0,30}\b(hair ?fall|hair loss|shedding|thinning)\b",
+    r"\b(stop|prevent|reverse|end|eliminate|reduce|control|fight|combat|curb|minimi[sz]e|tackle|lower|decrease|"
+    r"address|fix|solve|halt|arrest|slow)(s|es|ed|ing|ting|ping|ped)?\b[^.?!\n]{0,30}\b" + _HAIR_FALL + r"\b",
+    r"\b(hair ?fall|hair loss|shedding|thinning)\b[^.?!\n]{0,25}\b(stopped|reduced|controlled|prevented|addressed|"
+    r"fixed|reversed|tackled|gone|disappears?|goes away)\b",
     r"\b(promote|boost|stimulate|increase|accelerate|improve|encourage|support|trigger|speed up|activate)(s|d|ed|ing)?\b"
     r"[^.?!\n]{0,30}\b(growth|density|thicker hair|thickness)\b",
+    r"\b(less|fewer|lower|reduced|minimal|zero|no more)\s+(hair ?fall|shedding|hair loss|strands|hairs)\b",
+    r"\b(strengthen|fortif|reinforc|anchor|activat|stimulat|revitali[sz])\w*\s+(\w+\s+){0,2}?roots?\b",
+    r"\b(denser|thicker|fuller|stronger|more voluminous)\s+(hair|strands|locks)\b",
 ]
-_DENIAL = re.compile(r"\b(no|not|never|cannot|can't|won't|don't|doesn't|isn't|without)\b", re.IGNORECASE)
-_BREAKAGE = re.compile(r"\bbreakage\b", re.IGNORECASE)
+# A clause that denies the outcome. Only these words count, and only before the claim in the same clause.
+_NEGATION = re.compile(
+    r"\b(no|not|never|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|shouldn't|couldn't|nothing|none)\b",
+    re.IGNORECASE,
+)
+# Words that look like a denial but aren't: "will not only reduce", "never fails to", "no more hair fall".
+_FALSE_NEGATION = re.compile(
+    r"\bnot (only|just|merely|simply)\b|\bno (wonder|doubt|matter|more)\b|\bnever fails?\b|"
+    r"\b(can't|cannot) help but\b|\bnot to mention\b",
+    re.IGNORECASE,
+)
+_CLAUSE_BREAK = re.compile(r"[,;:\u2013\u2014]|\b(but|while|although|though|and|so|yet)\b", re.IGNORECASE)
 
 # Product properties a writer tends to add from general knowledge. They must be in the product facts.
 _PROPERTIES = re.compile(
@@ -89,14 +106,21 @@ def check_claims(text: str, allowed_phrases: list[str]) -> list[Problem]:
         for rule, pattern, advice in _NEVER
         for match in re.finditer(pattern, clean, re.IGNORECASE)
     ]
+    advice = "Only breakage, cleaning, conditioning and feel may be claimed."
     for sentence in re.findall(r"[^.?!\n|]+[.?!]?", clean):
-        if sentence.strip().endswith("?") or _DENIAL.search(sentence) or _BREAKAGE.search(sentence):
+        if sentence.strip().endswith("?"):
             continue
         for pattern in _OUTCOME:
-            if match := re.search(pattern, sentence, re.IGNORECASE):
-                advice = "Only breakage, cleaning, conditioning and feel may be claimed."
-                found.append(Problem("hair fall or growth claim", match.group(0), advice))
+            for match in re.finditer(pattern, sentence, re.IGNORECASE):
+                if not _denied(sentence, match):
+                    found.append(Problem("hair fall or growth claim", match.group(0), advice))
     return found
+
+
+def _denied(sentence: str, match: re.Match[str]) -> bool:
+    """True if the claim's own clause denies it, before or inside the claim ("hair fall can't be stopped")."""
+    clause = _CLAUSE_BREAK.split(sentence[: match.start()])[-1] + match.group(0)
+    return bool(_NEGATION.search(_FALSE_NEGATION.sub(" ", clause)))
 
 
 def check_numbers(text: str, facts: list[str]) -> list[Problem]:

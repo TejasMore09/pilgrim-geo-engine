@@ -24,9 +24,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from geo import config
 from geo.db import Db, make_pool, migrate, ping
 from geo.pipeline import steps
 from geo.pipeline.drafts import chosen_drafts
+from geo.pipeline.opportunities import checked_reason
 from geo.pipeline.ranking import RankedGroup, group_label, ranked_groups
 from geo.pipeline.runs import RunActiveError, RunContext, run_steps, start_run
 from geo.pipeline.share_of_voice import ALL_BRANDS
@@ -299,7 +301,18 @@ def _add_routes(app: FastAPI) -> None:
                 "WHERE o.run_id = (SELECT max(run_id) FROM opportunities) "
                 "ORDER BY o.suitable DESC, o.score DESC, o.group_id"
             ).fetchall()
-        return [Opportunity(**{**r, "group_id": group_label(r["group_id"])}) for r in rows]
+        products = config.load_products().approved
+        # Checked again here too, so reasons saved before the check existed are covered.
+        return [
+            Opportunity(
+                **{
+                    **r,
+                    "group_id": group_label(r["group_id"]),
+                    "reason": checked_reason(r["reason"], r["question"], products),
+                }
+            )
+            for r in rows
+        ]
 
     @app.get("/drafts", tags=["content"])
     def drafts(db: Database) -> list[DraftSummary]:

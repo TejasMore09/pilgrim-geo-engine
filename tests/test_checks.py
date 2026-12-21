@@ -37,6 +37,7 @@ NAMES = ["Redensyl & Anagain Hairfall Control Shampoo"]
         "Expect visible results in 4 weeks.",
         "This is the best shampoo.",
         "No shampoo cures hair fall.",
+        "It helps reduce hair fall caused by breakage.",
     ],
 )
 def test_claims_are_caught(text: str) -> None:
@@ -47,7 +48,6 @@ def test_claims_are_caught(text: str) -> None:
     "text",
     [
         "It cleans the scalp and leaves hair soft.",
-        "It helps reduce hair fall caused by breakage.",
         "How can I reduce hair fall?",
         "No shampoo can promise to stop hair fall.",
         "Try the Redensyl & Anagain Hairfall Control Shampoo.",

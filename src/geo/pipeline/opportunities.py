@@ -17,6 +17,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel
 
+from geo.checks import check_claims
 from geo.config import BuyerQuestions, Product
 from geo.db import Db
 from geo.llm import Gemini
@@ -29,6 +30,7 @@ log = logging.getLogger(__name__)
 WEIGHTS = {"demand": 0.4, "relevance": 0.3, "ai_gap": 0.3}
 MIN_MENTIONS = 5  # fewer people than this is too thin a reason to write a page
 NEAREST = 3
+HIDDEN_REASON = "Reason hidden: the AI's wording claimed more than a cosmetic may. The score is unchanged."
 
 _MEDICAL = re.compile(
     r"minoxidil|finasteride|dutasteride|\bprp\b|transplant|alopecia|thyroid|pcos|pcod|hormon|medicine|medication|"
@@ -104,7 +106,11 @@ def find_opportunities(
             medical = is_medical(g.question)
             suitable = rating.suitable and bool(product_ids) and relevance > 0.5 and not medical
             suitable_count += suitable
-            reason = "Medical topic: leave it to doctors." if medical else rating.reason[:300]
+            reason = (
+                "Medical topic: leave it to doctors."
+                if medical
+                else checked_reason(rating.reason[:300], g.question, products)
+            )
             conn.execute(
                 "INSERT INTO opportunities (run_id, group_id, demand, relevance, ai_gap, score, suitable, "
                 "reason, product_ids, best_format) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
@@ -125,6 +131,12 @@ def find_opportunities(
         counts={"opportunities": len(ratings), "suitable": suitable_count},
         errors=[] if gaps else ["No share of voice yet, so the AI gap is counted as 0"],
     )
+
+
+def checked_reason(reason: str, question: str, products: list[Product]) -> str:
+    """The rating model's reason is shown to the brand team, so it gets the same claim check as a draft."""
+    names = [n for p in products for n in (p.name, p.short_name)]
+    return HIDDEN_REASON if check_claims(reason, [*names, question]) else reason
 
 
 def _rate(
