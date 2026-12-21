@@ -27,9 +27,10 @@ export default async function Runs() {
   const runs = await get<Run[]>("/runs");
   return (
     <>
-      <PageTitle title="Runs">
-        The system runs by itself every Monday at about 9:17 in the morning, India time. Running it again is safe:
-        finished work is skipped.
+      <PageTitle title="Runs (for admins)">
+        A technical log for whoever looks after the system. Brand managers don&apos;t need anything here: the
+        latest result is on This week. The system runs by itself every Monday at about 9:17 in the morning, India
+        time. Running it again is safe: finished work is skipped.
       </PageTitle>
       <div className="space-y-6">
         {runs.length === 0 && <Empty>No runs yet.</Empty>}
@@ -82,7 +83,7 @@ export default async function Runs() {
           ))}
         </ol>
         <Panel
-          title="Start a run now"
+          title="Start a run now (admins only)"
           note={
             <>
               Needs the admin token. The same action is <code>POST /runs</code> in the{" "}

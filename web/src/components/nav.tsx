@@ -9,7 +9,7 @@ const PAGES = [
   ["/questions", "Questions"],
   ["/content", "Content"],
   ["/share-of-voice", "Share of voice"],
-  ["/runs", "Runs"],
+  ["/runs", "Runs (admin)"],
 ] as const;
 
 function Links({ path }: { path: string | null }) {

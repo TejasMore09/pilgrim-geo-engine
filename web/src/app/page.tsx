@@ -19,19 +19,21 @@ export default async function ThisWeek() {
     get<Question[]>("/questions?limit=8"),
     get<BrandShare[]>("/share-of-voice"),
     get<DraftSummary[]>("/drafts"),
-    get<Run[]>("/runs?limit=1"),
+    get<Run[]>("/runs?limit=20"),
   ]);
+  // Runs from the command line are often one step; the line below is about the weekly run.
+  const last = runs.find((r) => r.trigger !== "cli") ?? runs[0];
   const { date, rows } = latestShare(shares);
   const models = [...new Set(rows.map((r) => r.model))];
   const own = rows.filter((r) => r.brand === OWN_BRAND);
-  const ready = drafts.filter((d) => d.status === "ready").slice(0, 3);
+  const ready = drafts.filter((d) => d.status === "ready" && d.problems.length === 0).slice(0, 3);
 
   return (
     <>
       <PageTitle title="This week in hair fall">
         What shoppers are asking, what to write next, and how often AI answers mention Pilgrim.
-        {runs[0] && ` Updated ${time(runs[0].started_at)}.`}
       </PageTitle>
+      {last && <LastRun run={last} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel
@@ -61,7 +63,7 @@ export default async function ThisWeek() {
         </Panel>
 
         <div className="space-y-6">
-          <Panel title="What people are asking" note="Ranked by how often and how recently.">
+          <Panel title="What people are asking" note="Ranked by score: mentions, with older ones counting less.">
             {questions.length === 0 ? (
               <Empty>No questions collected yet.</Empty>
             ) : (
@@ -71,7 +73,9 @@ export default async function ThisWeek() {
                     <Link href={`/questions/${q.group_id}`} className="hover:underline">
                       {q.question}
                     </Link>
-                    <span className="shrink-0 tabular-nums text-muted-foreground">{q.mentions} mentions</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      score {q.score.toFixed(1)}, {q.mentions} mentions
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -100,5 +104,33 @@ export default async function ThisWeek() {
         </div>
       </div>
     </>
+  );
+}
+
+const OUTCOME: Record<string, { word: string; tone: string }> = {
+  succeeded: { word: "OK", tone: "text-emerald-700" },
+  partial: { word: "OK with problems", tone: "text-amber-700" },
+  skipped: { word: "OK, nothing to do", tone: "text-emerald-700" },
+  failed: { word: "failed", tone: "text-destructive" },
+  running: { word: "running now", tone: "text-muted-foreground" },
+};
+
+const STARTED: Record<string, string> = {
+  schedule: "weekly schedule",
+  manual: "started on GitHub",
+  api: "started from the API",
+  cli: "started by hand",
+};
+
+function LastRun({ run }: { run: Run }) {
+  const outcome = OUTCOME[run.status] ?? { word: run.status, tone: "text-muted-foreground" };
+  return (
+    <p className="-mt-3 mb-6 text-sm text-muted-foreground">
+      Last run: <span className={`font-medium ${outcome.tone}`}>{outcome.word}</span>, {time(run.started_at)}
+      {STARTED[run.trigger] ? `, ${STARTED[run.trigger]}` : ""}.{" "}
+      <Link href="/runs" className="text-[#1b64be] hover:underline">
+        Details
+      </Link>
+    </p>
   );
 }

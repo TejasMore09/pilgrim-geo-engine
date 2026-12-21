@@ -24,7 +24,8 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
     <>
       <PageTitle title="Questions">
         What people ask under hair videos, grouped by meaning. Only questions asked under at least two videos are
-        listed. Recent questions count more: a mention loses half its weight every 90 days.
+        listed. They are ranked by score: each mention counts 1 when new and loses half its weight every 90 days, so
+        the score is the number of mentions with older ones counting less.
       </PageTitle>
       <form className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <input
@@ -55,6 +56,7 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
                 <TableHead className="w-10 text-right">#</TableHead>
                 <TableHead>Question</TableHead>
                 <TableHead>Topic</TableHead>
+                <TableHead className="text-right">Score</TableHead>
                 <TableHead className="text-right">Mentions</TableHead>
                 <TableHead>Latest</TableHead>
                 <TableHead>Sources</TableHead>
@@ -70,6 +72,7 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
                     </Link>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{q.topic}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">{q.score.toFixed(1)}</TableCell>
                   <TableCell className="text-right tabular-nums">{q.mentions}</TableCell>
                   <TableCell>{day(q.latest)}</TableCell>
                   <TableCell>
@@ -97,6 +100,7 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
               <TableHeader>
                 <TableRow>
                   <TableHead>Question</TableHead>
+                  <TableHead className="text-right">Score</TableHead>
                   <TableHead className="text-right">Mentions</TableHead>
                   <TableHead>Latest</TableHead>
                   <TableHead>Sources</TableHead>
@@ -110,6 +114,7 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
                         {q.question}
                       </Link>
                     </TableCell>
+                    <TableCell className="text-right tabular-nums">{q.score.toFixed(1)}</TableCell>
                     <TableCell className="text-right tabular-nums">{q.mentions}</TableCell>
                     <TableCell>{day(q.latest)}</TableCell>
                     <TableCell>
