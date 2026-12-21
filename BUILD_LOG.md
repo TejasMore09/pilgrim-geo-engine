@@ -139,6 +139,13 @@ videos these searches find.
   checks for these too, also in drafts already saved, and the three drafts were corrected.
 - **Outdated quota assumption.** I planned for YouTube search costing 100 units a call. Google's docs now
   give search its own limit of 100 calls a day, separate from the 10,000 units for other calls.
+- **Both GitHub runs on 21 December burned the 2-hour limit and saved nothing.** The GitHub secrets had a trailing
+  newline, so every call failed with `LocalProtocolError` before it was sent. The code retried each one with
+  back-off as if it were a passing network error, even though it could never succeed: share of voice took about
+  90 minutes to give up, and collect ran out the clock. I found the cause in the logs and re-entered all four
+  secrets. Config now strips whitespace from every key and secret when it loads, with a test. Next improvement:
+  fail fast on auth and protocol errors (401, 403, `LocalProtocolError`) instead of retrying them, so a bad key
+  stops a run in seconds rather than hours.
 
 ## 6. What's missing or fragile
 
@@ -167,11 +174,17 @@ videos these searches find.
   not a ranking.
 - **Share of voice answers vary.** For brands that came up, all three repeats agreed 41% of the time on Gemini and
   60% on gpt-oss-120b. Small week-to-week changes are noise. Only one date has been measured so far.
-- **The first scheduled run didn't fire.** The cron (`47 3 * * 1`, 09:17 IST on Mondays) should have started the
-  weekly run on 21 December 2026, but GitHub Actions showed no "Weekly run" at all. GitHub doesn't guarantee schedule
-  timing: scheduled runs can be late or dropped when it is busy. I started the run by hand (workflow_dispatch) the
-  same day at about 13:55 IST. The cron stays in place for next Monday. If it misses again, the fix is a second
-  cron a few hours later, which costs nothing because finished work is skipped.
+- **The first weekly runs on GitHub saved nothing.** The scheduled cron (`47 3 * * 1`, 09:17 IST) did fire on
+  21 December 2026, but about 7.5 hours late, at 16:42 IST. GitHub doesn't guarantee schedule timing. Before that I
+  had started a run by hand at 13:55 IST. GitHub cancelled both at the 2-hour job limit, during the collect step.
+  The cause was the same in both: every Gemini, Groq and YouTube call failed before it was sent, with httpx's
+  `LocalProtocolError` (an illegal header value). That is what a key with a trailing newline or space does, and the
+  same keys work from `.env`. Each failed call was retried with back-off, so share of voice took about 90 minutes to
+  give up on all 140 answers, and collect used the rest of the time. Work is saved per answer and per comment, so the
+  next run starts where this one stopped; here nothing had been saved. The fix: settings now strip spaces and
+  newlines from every secret, and the GitHub secrets should be saved again without one. Still to do: stop retrying an
+  error that can never succeed, and give share of voice its own job so one step can't use the whole 2 hours. A run
+  that stops reporting for 20 minutes is now shown as failed rather than running. The cron stays for next Monday.
 - **The API sleeps on Render's free plan.** After 15 minutes without visits, the first request takes up to a minute,
   and the dashboard may show an error until it wakes. A paid plan or a keep-alive ping would fix it.
 - **These are API models, not the apps.** ChatGPT or the Gemini app may search the web and answer differently.
@@ -184,7 +197,9 @@ videos these searches find.
   the pairs include the mistakes I was fixing, so expect lower accuracy on new comments.
 - **YouTube only.** People who ask on Reddit, Quora or Instagram aren't counted.
 - **The drafting model's free daily quota is small.** On 21 December it stopped after 11 calls on the free key, with
-  one of three drafts rewritten. Google resets it at midnight Pacific time, 13:30 in India.
+  one of three drafts rewritten. Google resets it at midnight Pacific time, 13:30 in India. At 21:00 IST it
+  answered "high demand" (HTTP 503) to every attempt and then reported the daily limit reached, so the third draft
+  (the shampoo FAQ) was written by `gemini-3.5-flash-lite` instead, under the same checks. Its front matter says so.
 - **Free-tier limits can change without notice.** Groq currently allows 100 requests and 200,000 tokens a day on
   this model. One full measurement with the search sample can use more tokens than that.
 

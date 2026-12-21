@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     )
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
-        return None if isinstance(value, str) and not value.strip() else value
+        return (value.strip() or None) if isinstance(value, str) else value  # a pasted newline breaks headers
 
     def require(self, name: str) -> str:
         """Return a secret's value, or fail with a message that names the missing variable."""

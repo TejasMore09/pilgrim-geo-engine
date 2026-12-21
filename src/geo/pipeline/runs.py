@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from psycopg import errors
+from psycopg import Connection, errors
 from psycopg.types.json import Jsonb
 
 from geo.db import Db
@@ -55,12 +55,24 @@ def today_ist() -> date:
     return datetime.now(IST).date()
 
 
+def close_stale_runs(conn: Connection[Any]) -> None:
+    """Mark runs that stopped reporting as failed, with their unfinished steps. GitHub cancels a job at 2 hours
+    without telling the database, so without this a cancelled run would show as running for ever."""
+    conn.execute(
+        f"UPDATE run_steps SET status = 'failed', finished_at = now(), "
+        f"errors = errors || '[\"Stopped reporting: the job was cancelled or lost its connection.\"]'::jsonb "
+        f"WHERE status = 'running' AND run_id IN (SELECT id FROM runs WHERE status = 'running' "
+        f"AND heartbeat_at < now() - interval '{STALE_AFTER}')"
+    )
+    conn.execute(
+        f"UPDATE runs SET status = 'failed', finished_at = now() "
+        f"WHERE status = 'running' AND heartbeat_at < now() - interval '{STALE_AFTER}'"
+    )
+
+
 def start_run(db: Db, trigger: Trigger, workflow_url: str | None = None) -> RunContext:
     with db.connection() as conn:
-        conn.execute(
-            f"UPDATE runs SET status = 'failed', finished_at = now() "
-            f"WHERE status = 'running' AND heartbeat_at < now() - interval '{STALE_AFTER}'"
-        )
+        close_stale_runs(conn)
         try:
             row = conn.execute(
                 "INSERT INTO runs (trigger, status, workflow_url) VALUES (%s, 'running', %s) RETURNING id",

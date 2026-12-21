@@ -31,7 +31,7 @@ from geo.pipeline import steps
 from geo.pipeline.drafts import checked_drafts
 from geo.pipeline.opportunities import checked_reason
 from geo.pipeline.ranking import RankedGroup, group_label, ranked_groups
-from geo.pipeline.runs import RunActiveError, RunContext, run_steps, start_run
+from geo.pipeline.runs import RunActiveError, RunContext, close_stale_runs, run_steps, start_run
 from geo.pipeline.share_of_voice import ALL_BRANDS
 from geo.pipeline.sov_stats import OtherBrand, count_other_brands, wilson
 from geo.pipeline.structured import json_ld
@@ -416,6 +416,7 @@ def _add_routes(app: FastAPI) -> None:
     @app.get("/runs", tags=["runs"])
     def runs(db: Database, limit: Annotated[int, Query(ge=1, le=100)] = 20) -> list[Run]:
         with db.connection() as conn:
+            close_stale_runs(conn)
             found = conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT %s", (limit,)).fetchall()
             step_rows = conn.execute(
                 "SELECT * FROM run_steps WHERE run_id = ANY(%s) ORDER BY started_at",

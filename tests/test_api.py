@@ -200,3 +200,19 @@ def test_one_step_runs_in_the_background(client: TestClient, monkeypatch: pytest
 def test_step_is_refused_while_another_run_is_active(client: TestClient, db: Db) -> None:
     start_run(db, "cli")
     assert client.post("/runs/steps/group", headers=ADMIN).status_code == 409
+
+
+def test_a_run_that_stopped_reporting_is_shown_as_failed(client: TestClient, db: Db) -> None:
+    with db.connection() as conn:  # as if GitHub cancelled the job an hour ago
+        run = conn.execute(
+            "INSERT INTO runs (trigger, status, heartbeat_at) VALUES ('schedule', 'running', now() - interval '1 hour') "
+            "RETURNING id"
+        ).fetchone()
+        assert run is not None
+        conn.execute(
+            "INSERT INTO run_steps (run_id, step, status) VALUES (%s, 'collect', 'running')", (run["id"],)
+        )
+    [cancelled] = client.get("/runs").json()
+    assert (cancelled["status"], cancelled["steps"][0]["status"]) == ("failed", "failed")
+    start_run(db, "cli")  # one that has just reported stays running
+    assert client.get("/runs").json()[0]["status"] == "running"

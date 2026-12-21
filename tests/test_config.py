@@ -73,3 +73,13 @@ def test_missing_secret_names_the_variable_and_secrets_stay_hidden(monkeypatch: 
     with pytest.raises(MissingSettingError, match="GROQ_API_KEY"):
         settings.require("groq_api_key")
     assert "not-a-real-key" not in repr(settings)
+
+
+def test_a_pasted_newline_is_stripped_from_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A key ending in a newline makes every request fail with LocalProtocolError (illegal header value).
+    monkeypatch.setenv("GROQ_API_KEY", "not-a-real-key\n")
+    monkeypatch.setenv("GOOGLE_API_KEY", "  \n")
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert settings.require("groq_api_key") == "not-a-real-key"
+    with pytest.raises(MissingSettingError):
+        settings.require("google_api_key")

@@ -21,8 +21,9 @@ export default async function ThisWeek() {
     get<DraftSummary[]>("/drafts"),
     get<Run[]>("/runs?limit=20"),
   ]);
-  // Runs from the command line are often one step; the line below is about the weekly run.
-  const last = runs.find((r) => r.trigger !== "cli") ?? runs[0];
+  // The last finished run. Runs from the command line are often one step, so a weekly run comes first.
+  const finished = runs.filter((r) => r.status !== "running");
+  const last = finished.find((r) => r.trigger !== "cli") ?? finished[0];
   const { date, rows } = latestShare(shares);
   const models = [...new Set(rows.map((r) => r.model))];
   const own = rows.filter((r) => r.brand === OWN_BRAND);

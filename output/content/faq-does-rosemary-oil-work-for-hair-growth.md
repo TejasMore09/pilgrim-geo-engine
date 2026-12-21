@@ -15,11 +15,11 @@ status: draft, passed automatic checks, needs a person's review
 
 # Does Rosemary Oil Work for Hair Growth?
 
-It is not proven that rosemary oil works for hair growth. Research is still early and based on small studies, such as [a 2015 trial with 100 people](https://pubmed.ncbi.nlm.nih.gov/25842469/), so it has not been shown to work for everyone and has not been ruled out.
+Research on rosemary oil for hair growth is still early and based on small studies, such as [a 2015 trial with 100 people](https://pubmed.ncbi.nlm.nih.gov/25842469/), so it has not been shown to work for everyone and has not been ruled out.
 
 ### Can rosemary hair oil reduce hair fall?
 
-Cosmetic hair oils cannot stop shedding from the scalp. They can, however, soften dry strands. For example, Pilgrim offers [Spanish Rosemary Anti-Hairfall Oil with Biotin & Triple-Oil Nourishment](https://discoverpilgrim.com/products/spanish-rosemary-biotin-hair-growth-oil) in a 100 ml bottle. Described as lightweight and non-sticky, it combines Spanish rosemary and biotin with argan, almond and coconut oils, and is made for weak strands, dryness and hair that breaks easily.
+Hair oils can soften dry strands. For example, Pilgrim offers [Spanish Rosemary Anti-Hairfall Oil with Biotin & Triple-Oil Nourishment](https://discoverpilgrim.com/products/spanish-rosemary-biotin-hair-growth-oil) in a 100 ml bottle. Described as lightweight and non-sticky, it combines Spanish rosemary and biotin with argan, almond and coconut oils, and is made for weak strands, dryness and hair that breaks easily.
 
 ### Does using rosemary cause hair shedding?
 
@@ -47,7 +47,7 @@ Wet hair is delicate, so use a wide-tooth comb and avoid rubbing hair roughly wi
       "name": "Does rosemary oil work for hair growth?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It is not proven that rosemary oil works for hair growth. Research is still early and based on small studies, such as a 2015 trial with 100 people, so it has not been shown to work for everyone and has not been ruled out."
+        "text": "Research on rosemary oil for hair growth is still early and based on small studies, such as a 2015 trial with 100 people, so it has not been shown to work for everyone and has not been ruled out."
       }
     },
     {
@@ -55,7 +55,7 @@ Wet hair is delicate, so use a wide-tooth comb and avoid rubbing hair roughly wi
       "name": "Can rosemary hair oil reduce hair fall?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Cosmetic hair oils cannot stop shedding from the scalp. They can, however, soften dry strands. For example, Pilgrim offers Spanish Rosemary Anti-Hairfall Oil with Biotin & Triple-Oil Nourishment in a 100 ml bottle. Described as lightweight and non-sticky, it combines Spanish rosemary and biotin with argan, almond and coconut oils, and is made for weak strands, dryness and hair that breaks easily."
+        "text": "Hair oils can soften dry strands. For example, Pilgrim offers Spanish Rosemary Anti-Hairfall Oil with Biotin & Triple-Oil Nourishment in a 100 ml bottle. Described as lightweight and non-sticky, it combines Spanish rosemary and biotin with argan, almond and coconut oils, and is made for weak strands, dryness and hair that breaks easily."
       }
     },
     {
