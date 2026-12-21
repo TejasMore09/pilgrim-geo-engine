@@ -10,6 +10,7 @@ export type Question = {
   videos: number;
   latest: string;
   score: number;
+  medical: boolean;
   example_urls: string[];
 };
 

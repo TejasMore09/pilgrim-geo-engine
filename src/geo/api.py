@@ -55,6 +55,7 @@ class Question(BaseModel):
     videos: int
     latest: datetime
     score: float
+    medical: bool
     example_urls: list[str]
 
 
@@ -247,9 +248,13 @@ def _add_routes(app: FastAPI) -> None:
         limit: Annotated[int, Query(ge=1, le=200)] = 30,
         topic: str | None = None,
         search: Annotated[str | None, Query(max_length=100)] = None,
+        medical: bool = False,
     ) -> list[Question]:
-        """Question groups, ranked by how often and how recently people ask."""
-        groups = ranked_groups(db)
+        """Question groups asked under at least two videos, ranked by how often and how recently people ask.
+
+        Medical questions (medicines, conditions) are listed only with `medical=true`: they aren't for content.
+        """
+        groups = ranked_groups(db, recurring=True, medical=medical)
         if topic:
             groups = [g for g in groups if g.topic == topic]
         if search:
@@ -422,6 +427,7 @@ def _question(g: RankedGroup) -> Question:
         videos=g.videos,
         latest=g.latest,
         score=round(g.weight, 2),
+        medical=g.medical,
         example_urls=g.example_urls,
     )
 

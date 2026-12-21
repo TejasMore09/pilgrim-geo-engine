@@ -11,7 +11,10 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
   const params = await searchParams;
   const search = String(params.search ?? "").slice(0, 100);
   const topic = String(params.topic ?? "");
-  const all = await get<Question[]>("/questions?limit=200");
+  const [all, medical] = await Promise.all([
+    get<Question[]>("/questions?limit=200"),
+    get<Question[]>("/questions?limit=200&medical=true"),
+  ]);
   const topics = [...new Set(all.map((q) => q.topic))].sort();
   const shown = all.filter(
     (q) => (!topic || q.topic === topic) && q.question.toLowerCase().includes(search.toLowerCase()),
@@ -20,8 +23,8 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
   return (
     <>
       <PageTitle title="Questions">
-        What people ask under hair videos, grouped by meaning. Recent questions count more: a mention loses half its
-        weight every 90 days.
+        What people ask under hair videos, grouped by meaning. Only questions asked under at least two videos are
+        listed. Recent questions count more: a mention loses half its weight every 90 days.
       </PageTitle>
       <form className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <input
@@ -78,6 +81,47 @@ export default async function Questions({ searchParams }: PageProps<"/questions"
           </Table>
         </div>
       )}
+      <section className="mt-10" aria-labelledby="medical">
+        <h2 id="medical" className="text-lg font-semibold">
+          Medical — not for content
+        </h2>
+        <p className="mb-4 max-w-3xl text-sm text-muted-foreground">
+          Questions about medicines, conditions and treatments. People ask them often, so they are tracked, but a
+          cosmetics brand shouldn&apos;t answer them. They never become drafts. Content can point readers to a doctor.
+        </p>
+        {medical.length === 0 ? (
+          <Empty>No medical questions asked under two or more videos yet.</Empty>
+        ) : (
+          <div className="rounded-xl border bg-white">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Question</TableHead>
+                  <TableHead className="text-right">Mentions</TableHead>
+                  <TableHead>Latest</TableHead>
+                  <TableHead>Sources</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {medical.map((q) => (
+                  <TableRow key={q.group_id}>
+                    <TableCell className="min-w-64 whitespace-normal">
+                      <Link href={`/questions/${q.group_id}`} className="hover:underline">
+                        {q.question}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{q.mentions}</TableCell>
+                    <TableCell>{day(q.latest)}</TableCell>
+                    <TableCell>
+                      <Sources urls={q.example_urls} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </section>
     </>
   );
 }

@@ -69,11 +69,13 @@ class FakeGemini:
 @pytest.fixture
 def ctx(db: Db) -> RunContext:
     with db.connection() as conn:
-        conn.execute("INSERT INTO videos (video_id, source, query) VALUES ('v', 'youtube', 'q')")
+        conn.execute(
+            "INSERT INTO videos (video_id, source, query) VALUES ('v', 'youtube', 'q'), ('w', 'youtube', 'q')"
+        )
     return start_run(db, "cli")
 
 
-def add_group(db: Db, question: str, ages: list[int], available: bool = True) -> int:
+def add_group(db: Db, question: str, ages: list[int], available: bool = True, videos: int = 2) -> int:
     with db.connection() as conn:
         row = conn.execute(
             "INSERT INTO question_groups (question, topic, anchor, embed_model) "
@@ -81,12 +83,12 @@ def add_group(db: Db, question: str, ages: list[int], available: bool = True) ->
             (question, TOPICS.get(question, "other")),
         ).fetchone()
         assert row is not None
-        for age in ages:
+        for n, age in enumerate(ages):
             cid = f"g{row['id']}-{age}"
             conn.execute(
                 "INSERT INTO comments (comment_id, source, video_id, url, body, published_at, available) "
-                "VALUES (%s, 'youtube', 'v', %s, 'x', %s, %s)",
-                (cid, f"https://youtu.be/{cid}", NOW - timedelta(days=age), available),
+                "VALUES (%s, 'youtube', %s, %s, 'x', %s, %s)",
+                (cid, "vw"[n % videos], f"https://youtu.be/{cid}", NOW - timedelta(days=age), available),
             )
             conn.execute(
                 "INSERT INTO signals (comment_id, position, kind, question, topic, group_id) "
@@ -121,11 +123,12 @@ def test_medical_questions_are_recognised(question: str) -> None:
     assert is_medical(question)
 
 
-def test_medical_topics_are_never_suitable(db: Db, ctx: RunContext) -> None:
+def test_only_recurring_non_medical_questions_are_scored(db: Db, ctx: RunContext) -> None:
     add_group(db, "How do I apply minoxidil?", [1, 2, 3, 4, 5])
     add_group(db, "Which shampoo suits hair fall?", [1, 2, 3, 4, 5])
     add_group(db, "Asked by too few people?", [1, 2, 3, 4])
-    assert opportunities(ctx).counts == {"opportunities": 2, "suitable": 1}
+    add_group(db, "Asked under one video only?", [1, 2, 3, 4, 5, 6], videos=1)
+    assert opportunities(ctx).counts == {"opportunities": 1, "suitable": 1}
 
 
 def test_three_drafts_in_three_formats_and_a_rerun_writes_nothing_new(db: Db, ctx: RunContext) -> None:
@@ -190,6 +193,7 @@ def test_quota_error_is_reported(db: Db, ctx: RunContext) -> None:
 def test_export_is_the_same_on_rerun(db: Db, ctx: RunContext, tmp_path: Path) -> None:
     for question in TOPICS:
         add_group(db, question, [1, 2, 3, 4, 5])
+    add_group(db, "How do I apply minoxidil?", [1, 2, 3, 4, 5])
     opportunities(ctx)
     draft(ctx, FakeGemini())
     export(ctx, tmp_path, PRODUCTS)
@@ -207,5 +211,7 @@ def test_export_is_the_same_on_rerun(db: Db, ctx: RunContext, tmp_path: Path) ->
         rows = list(csv.DictReader(file))
     assert list(rows[0]) == ["group_id", "question", "mentions", "latest_date", "example_urls"]
     assert rows[0]["group_id"].startswith("G-")
+    assert "minoxidil" not in (tmp_path / "questions.csv").read_text(encoding="utf-8")
+    assert "minoxidil" in (tmp_path / "questions_medical.csv").read_text(encoding="utf-8")
     header = (tmp_path / "share_of_voice.csv").read_text(encoding="utf-8").splitlines()[0]
     assert header == "run_date,model,brand,answers_mentioning,total_questions"

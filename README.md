@@ -23,7 +23,8 @@ minute. If it shows an error, reload.
 
 Updated by the weekly run:
 
-- [`output/questions.csv`](output/questions.csv): the top 30 question groups
+- [`output/questions.csv`](output/questions.csv): the top 30 question groups asked under at least two videos
+- [`output/questions_medical.csv`](output/questions_medical.csv): medical questions, listed apart and never used for content
 - [`output/share_of_voice.csv`](output/share_of_voice.csv): brand mentions per model and week
 - [`output/share_of_voice_stability.csv`](output/share_of_voice_stability.csv): how much repeated answers agreed
 - [`output/citations.csv`](output/citations.csv): sites an AI model cited when it could search the web

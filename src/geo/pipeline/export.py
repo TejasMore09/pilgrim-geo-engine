@@ -12,7 +12,7 @@ import yaml
 from geo.config import Product
 from geo.db import Db
 from geo.pipeline.drafts import chosen_drafts
-from geo.pipeline.ranking import TOP_GROUPS, group_label, ranked_groups
+from geo.pipeline.ranking import TOP_GROUPS, RankedGroup, content_groups, group_label, ranked_groups
 from geo.pipeline.runs import RunContext, StepResult
 from geo.pipeline.share_of_voice import ALL_BRANDS
 
@@ -21,7 +21,11 @@ def export(ctx: RunContext, folder: Path, products: list[Product]) -> StepResult
     folder.mkdir(parents=True, exist_ok=True)
     return StepResult(
         counts={
-            "question_groups": write_questions(ctx.db, folder / "questions.csv"),
+            "question_groups": write_questions(content_groups(ctx.db), folder / "questions.csv"),
+            "medical_groups": write_questions(
+                ranked_groups(ctx.db, TOP_GROUPS, recurring=True, medical=True),
+                folder / "questions_medical.csv",
+            ),
             "share_of_voice_rows": write_share_of_voice(ctx.db, folder / "share_of_voice.csv"),
             "stability_rows": write_stability(ctx.db, folder / "share_of_voice_stability.csv"),
             "citation_rows": write_citations(ctx.db, folder / "citations.csv"),
@@ -39,13 +43,13 @@ def _write_csv(path: Path, header: list[str], rows: Iterable[Iterable[object]]) 
     return len(lines)
 
 
-def write_questions(db: Db, path: Path) -> int:
+def write_questions(groups: list[RankedGroup], path: Path) -> int:
     return _write_csv(
         path,
         ["group_id", "question", "mentions", "latest_date", "example_urls"],
         (
             (g.label, g.question, g.mentions, g.latest.date().isoformat(), " | ".join(g.example_urls))
-            for g in ranked_groups(db, limit=TOP_GROUPS)
+            for g in groups
         ),
     )
 

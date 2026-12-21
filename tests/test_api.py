@@ -42,15 +42,15 @@ def filled(db: Db) -> None:
         conn.execute(
             "INSERT INTO run_steps (run_id, step, status, counts) VALUES (1, 'collect', 'succeeded', '{\"n\": 2}')"
         )
-        conn.execute("INSERT INTO videos (video_id, query) VALUES ('v', 'q')")
+        conn.execute("INSERT INTO videos (video_id, query) VALUES ('v', 'q'), ('w', 'q')")
         conn.execute(
             "INSERT INTO question_groups (question, topic, anchor, embed_model) VALUES ('Is it ok?', 'serum', '{1}', 'e')"
         )
-        for cid in ("a", "b"):
+        for cid, video in (("a", "v"), ("b", "w")):
             conn.execute(
                 "INSERT INTO comments (comment_id, video_id, url, body, published_at) "
-                "VALUES (%s, 'v', 'https://youtu.be/' || %s, 'private words', now())",
-                (cid, cid),
+                "VALUES (%s, %s, 'https://youtu.be/' || %s, 'private words', now())",
+                (cid, video, cid),
             )
             conn.execute(
                 "INSERT INTO signals (comment_id, position, kind, question, topic, group_id) "
@@ -95,7 +95,7 @@ def test_every_read_route_works_on_an_empty_database(client: TestClient) -> None
 
 def test_reads_return_the_stored_data(client: TestClient, filled: None) -> None:
     [question] = client.get("/questions").json()
-    assert (question["group_id"], question["mentions"], question["videos"]) == ("G-0001", 2, 1)
+    assert (question["group_id"], question["mentions"], question["videos"]) == ("G-0001", 2, 2)
     detail = client.get("/questions/G-0001").json()
     assert detail["kinds"] == {"question": 2}
     assert detail["wordings"] == ["Is it ok to use?"]
@@ -111,6 +111,31 @@ def test_filters(client: TestClient, filled: None) -> None:
     assert len(client.get("/questions?topic=serum").json()) == 1
     assert client.get("/questions?topic=oil").json() == []
     assert client.get("/questions?search=nothing").json() == []
+
+
+def test_one_video_groups_and_medical_groups_are_kept_apart(db: Db, client: TestClient, filled: None) -> None:
+    with db.connection() as conn:
+        for question, videos in (("Does minoxidil work?", ("v", "w")), ("Which oil is this?", ("v", "v"))):
+            gid = conn.execute(
+                "INSERT INTO question_groups (question, topic, anchor, embed_model) "
+                "VALUES (%s, 'other', '{1}', 'e') RETURNING id",
+                (question,),
+            ).fetchone()["id"]  # type: ignore[index]
+            for n, video in enumerate(videos):
+                cid = f"{gid}-{n}"
+                conn.execute(
+                    "INSERT INTO comments (comment_id, video_id, url, body, published_at) "
+                    "VALUES (%s, %s, 'u', 'x', now())",
+                    (cid, video),
+                )
+                conn.execute(
+                    "INSERT INTO signals (comment_id, position, kind, question, topic, group_id) "
+                    "VALUES (%s, 1, 'question', %s, 'other', %s)",
+                    (cid, question, gid),
+                )
+    assert [q["question"] for q in client.get("/questions").json()] == ["Is it ok?"]
+    [medical] = client.get("/questions?medical=true").json()
+    assert (medical["question"], medical["medical"]) == ("Does minoxidil work?", True)
 
 
 def test_comment_text_is_never_returned(client: TestClient, filled: None) -> None:

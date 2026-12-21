@@ -49,6 +49,7 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 | 2026-12-20 | Questions rank by recent mentions, halving every 90 days | Total mentions | A question asked last week matters more than one from last year. `questions.csv` is in this order, so `mentions` isn't strictly descending. |
 | 2026-12-20 | Opportunity score = 40% demand, 30% product fit, 30% AI gap | Demand only | AI gap is how often AI answers name a competitor and not Pilgrim, which is where content could help most. The weights are my judgement, not a measured result. |
 | 2026-12-20 | Drafts only for top-30 questions with 5 or more mentions, each about a different kind of product | Highest score only | The first three drafts included two about shampoo, and one for a question three people asked. |
+| 2026-12-21 | A question counts as recurring only if it was asked under at least 2 videos. Medical questions get their own list | Count every group; score medical questions and mark them unsuitable | A review found the top list mixed in questions about one video and about medicines. A question under one video is often a reply to that video. Medical questions are real demand but not for a cosmetics brand, so they are in `output/questions_medical.csv` and their own dashboard section, and are never scored. |
 | 2026-12-20 | Drafts can use only approved product facts and nine sourced hair facts (`config/hair_facts.yaml`) | Let the model use what it knows | Every number, link and product property in a draft is checked against those files by code. |
 | 2026-12-21 | The API runs on Render, the dashboard on Vercel, the weekly job on GitHub Actions | One server doing everything; cron on Render | All free. Render's free plan has no cron jobs and sleeps, so the schedule lives in GitHub Actions, which also commits `output/`. The dashboard reads the API on every visit, so new results show without a redeploy. |
 
@@ -68,7 +69,8 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 - **Questions that need the video to make sense** ("how often should I use it?") are dropped.
 - **Hindi and Hinglish comments** are read and turned into English questions.
 - **A new group that repeats an old one** joins it when it gets its title, so the old id survives.
-- **Medical questions** (minoxidil, pregnancy, thyroid) are reported but never drafted.
+- **Medical questions** (minoxidil, pregnancy, thyroid, vitamins) are listed apart and never scored or drafted.
+- **A question asked under only one video** isn't counted as recurring, so it can't reach the top 30.
 - **Unsafe drafts:** rewritten up to twice with the problems listed. If one still fails it's marked blocked
   and not exported.
 - **A run that writes fewer than three drafts:** last week's drafts stay in place.
@@ -127,8 +129,11 @@ The pipeline logic lives in one place. The API, the CLI and the scheduled workfl
 - **The API sleeps on Render's free plan.** After 15 minutes without visits, the first request takes up to a minute,
   and the dashboard may show an error until it wakes. A paid plan or a keep-alive ping would fix it.
 - **These are API models, not the apps.** ChatGPT or the Gemini app may search the web and answer differently.
-- **Some groups are still loose.** "How can I stop hair fall?" also holds a few comments about jaundice or a
-  medicine, because the situation list doesn't cover them.
+- **"How can I stop hair fall?" is a catch-all.** G-0621 has 105 mentions from 23 videos because many comments ask
+  it with no detail, and grouping can only join a comment to the closest existing question. A few are about
+  jaundice or a medicine. Next I'd split it by the situation people mention (after an illness, stress, hard water,
+  oiling, dandruff, season, breakage rather than shedding), using code rules first. G-0621 would stay as the parent
+  id, and a sub-group would be created only once it has 5 or more mentions from at least 2 videos.
 - **The test sets are small, and I tuned on them.** 25 of 26 comments and 29 of 29 question pairs are right, but
   the pairs include the mistakes I was fixing, so expect lower accuracy on new comments.
 - **YouTube only.** People who ask on Reddit, Quora or Instagram aren't counted.
